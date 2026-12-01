@@ -9,7 +9,6 @@ define one flavor and the UI omits the flavor selector.
 ```toml
 [display]
 idle_timeout_sec = 300
-tv_mode = "1920x1080"
 teaser_image = "/etc/booth/teaser.png"
 
 [[distro]]
@@ -58,27 +57,31 @@ Implemented with Python stdlib `ThreadingHTTPServer` and `jinja2`, bound strictl
     enable/disable the **Reset VM** button.
   - Touch ergonomics: `touch-action: manipulation; user-select: none`.
 - **Firefox Kiosk profile:** generated ephemerally before launch with
-  `apz.allow_zooming = false` (disables pinch-zoom) and captive-portal checks
-  disabled.
+  `apz.allow_zooming = false` (disables pinch-zoom), captive-portal checks
+  disabled, and `browser.quitShortcut.disabled = true` plus
+  `browser.tabs.closeWindowWithLastTab = false` so an admin keyboard on `seat
+  touch` cannot close Firefox and thereby restart the container.
 
 ## Testing Strategy
 
 Favor real integration and whole-system tests with lightweight fixtures over mock-heavy unit tests:
 
 1. **Pure logic tests (minimal):** `distros.toml` schema validation, EDID size
-   parsing, and `vendor:product` input grouping using captured real hardware
+   parsing, TV mode selection, saved hardware choice matching, and
+   `vendor:product` input grouping using captured real hardware
    fixtures (`inputs.json`, `outputs.json`, `edid.txt`)
 2. **Backend + HTTP + process integration tests:** real `ThreadingHTTPServer`,
    real generated HTML/static files, fixture `distros.toml`, and real subprocess
    lifecycles (launch, reset, concurrent `409`, generation-guarded guest exit
    cleanup)
 3. **Whole-container headless Sway integration test:** runs the real container
-   with `WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=2`,
-   `TOUCH_OUTPUT=HEADLESS-1`, `TV_OUTPUT=HEADLESS-2`, real Sway, real Firefox
+   with `WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=2`, a pre-filled
+   `hardware.json` (touch = `HEADLESS-1`, TV = `HEADLESS-2`), real Sway, real Firefox
    Kiosk, real HTTP backend, and a lightweight GTK fixture window (or tiny QEMU
    test image), verifying via `swaymsg -t get_tree` and HTTP calls that Firefox
-   stays pinned on output 1, the VM window stays on output 2, idle switches only
-   output 2 to `teaser`, and VM exit returns output 2 to `teaser`
+   stays pinned on output 1, the VM window stays on output 2, idle closes the
+   VM, and VM exit returns output 2 to `teaser`
 4. **Local Wayland desktop preview & manual booth acceptance checklist:** nested
    Wayland preview script plus physical hardware verification of the 2-keyboard
-   VT split, 4-corner touch mapping and a TV power-cycle restart
+   VT split, blocked QEMU hotkeys on the audience keyboard, 4-corner touch
+   mapping, the interactive prompt, and a TV power-cycle restart

@@ -9,7 +9,9 @@ The booth runs on a minimal openSUSE MicroOS host with all demo components insid
 - **Single container contents:** `sway`, `swaybg`, `swayidle`, `MozillaFirefox`,
   `qemu-x86`, `qemu-hw-display-virtio-gpu`, `qemu-hw-display-virtio-gpu-pci`,
   `qemu-hw-display-virtio-vga`, `qemu-ui-gtk`, `qemu-ui-opengl`, `libseat1`,
-  `Mesa-dri`, `xkeyboard-config`, and the Python backend (`jinja2` + stdlib).
+  `Mesa-dri`, `xkeyboard-config`, the Python backend (`jinja2` + stdlib), and
+  the status images under `/usr/share/booth/` (`tv-not-connected.png`,
+  `prompt-1.png`, `prompt-2.png`, `prompt-mouse.png`).
 
 Running Sway, Firefox, QEMU, and the Python supervisor in one container avoids
 host libvirt setup, cross-container IPC/socket permission mismatches, and
@@ -32,7 +34,13 @@ The Python entrypoint is the container's main process:
 If any long-lived child (HTTP server, `sway`, Firefox, `swayidle`) exits or the
 connected display set changes, the entrypoint exits so systemd's
 `Restart=always` restarts the container cleanly. Only VM child exits are handled
-in-process.
+in-process. The saved hardware choice makes these restarts unattended.
+
+Known limitations:
+- A restart ends the running guest session, e.g. when the TV powers off,
+  switches HDMI input, or Firefox crashes
+- While the TV is disconnected, the touchscreen shows "TV not connected"
+  instead of the kiosk
 
 ## Host Setup & Quadlet Requirements
 
@@ -53,7 +61,13 @@ in-process.
     keyboards)
   - Disable `transactional-update.timer` during events so the booth does not
     reboot mid-demo
+- **Big screen / TV settings:** disable auto power-off and no-signal standby,
+  disable HDMI-CEC, and keep a fixed HDMI input, because each of these can drop
+  the output and restart the container
 - **Quadlet flags:**
+  - `Restart=always` and `RestartSec=3` in `[Service]`, `StartLimitIntervalSec=0`
+    in `[Unit]`; otherwise a flapping TV exhausts systemd's default start limit
+    (5 starts in 10 s) and stops the booth permanently
   - `User=1000:1000` with host `seat`, `render`, and `kvm` GIDs templated via
     `GroupAdd=` (the `seat` GID is dynamically allocated by sysusers).
   - `DropCapability=all`, `AddCapability=SYS_CHROOT` (required by Firefox's
@@ -64,7 +78,7 @@ in-process.
     network namespaces).
   - Mounts: `/dev/dri`, `/dev/kvm`, `/dev/input:ro`, `/run/udev:ro`,
     `/sys/class/drm:ro`, `/run/seatd.sock`, `/var/lib/booth/images:ro`,
-    `/etc/booth:ro`.
+    `/var/lib/booth/state` (read-write, saved hardware choice), `/etc/booth:ro`.
   - `TMPDIR=/var/tmp` must reside on disk (never `tmpfs`) because QEMU stores
     `snapshot=on` overlays there.
   - `GLYCIN_DISABLE_SANDBOX=i-know-the-risks` in the container environment
