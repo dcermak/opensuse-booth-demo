@@ -22,9 +22,11 @@ VMs are launched directly by the Python backend via `qemu-system-x86_64`
 - **UEFI firmware:** discovered at startup from
   `/usr/share/qemu/firmware/*.json` (first `x86_64` `pc-q35-*` split non-SMM,
   non-Secure-Boot flash descriptor with `nvram-template`; per QEMU's firmware
-  schema, an omitted `mapping.mode` defaults to `split`). Code is mounted
-  `readonly=on`; the vars template is copied to a per-launch temporary file (or
-  opened with `snapshot=on` once verified) and removed on exit.
+  schema, an omitted `mapping.mode` defaults to `split`). Both pflash drives
+  pass the descriptor's explicit `format`: code is mounted
+  `unit=0,readonly=on`, and the vars template is opened with `unit=1,snapshot=on`
+  so QEMU creates and unlinks the ephemeral NVRAM overlay in `TMPDIR` with no
+  per-launch temp copy or cleanup.
 - **Immutable base disks:** base `.qcow2` images under `/var/lib/booth/images/`
   are mounted read-only. QEMU opens the disk with `-drive
   file=<path>,format=qcow2,if=virtio,snapshot=on`, creating a temporary overlay
@@ -45,9 +47,9 @@ Backend VM state is a single `active_flavor_id: str | None` plus the active
   `active_flavor_id` with a fresh `snapshot=on` session (no automatic idle
   reset)
 - **Guest exit watcher:** a waiter thread blocks on `proc.wait()`. Under the
-  lock, it clears `active_flavor_id`, removes the temp OVMF vars copy, and runs
-  `swaymsg workspace teaser` **only if** `generation` still matches the current
-  launch (preventing a stopped VM from clobbering its replacement)
+  lock, it clears `active_flavor_id` and runs `swaymsg workspace teaser` **only
+  if** `generation` still matches the current launch (preventing a stopped VM
+  from clobbering its replacement)
 
 ## Guest Images (`images/`)
 
