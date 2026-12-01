@@ -1,0 +1,84 @@
+# Configuration, Web Interface & Testing
+
+## Configuration (`/etc/booth/distros.toml`)
+
+One uniform schema: every `[[distro]]` entry contains one or more
+`[[distro.flavor]]` entries. Distributions with a single flavor (e.g. Kalpa)
+define one flavor and the UI omits the flavor selector.
+
+```toml
+[display]
+idle_timeout_sec = 300
+tv_mode = "1920x1080"
+teaser_image = "/etc/booth/teaser.png"
+
+[[distro]]
+id = "tumbleweed"
+name = "Tumbleweed"
+subtitle = "The rolling release with the latest software."
+icon = "/etc/booth/icons/tumbleweed.svg" # official icon from openSUSE/distribution-logos
+
+  [[distro.flavor]]
+  id = "tumbleweed-gnome"
+  name = "GNOME"
+  image = "/var/lib/booth/images/tumbleweed-gnome.qcow2"
+  screenshot = "/etc/booth/screenshots/tumbleweed-gnome.png"
+  bullets = [
+    "Always up to date",
+    "Broad, modern software selection",
+    "Well tested and reliable",
+  ]
+```
+
+Startup validates all entries strictly and fails fast if any referenced image, icon, screenshot, or teaser file is missing or any flavor `id` is duplicated.
+
+## HTTP Server & API
+
+Implemented with Python stdlib `ThreadingHTTPServer` and `jinja2`, bound strictly to `127.0.0.2:8080`.
+
+| Method & Path | Behavior |
+| --- | --- |
+| `GET /` | Serves static HTML pre-generated from `distros.toml` at startup |
+| `GET /static/<path>` | Serves vendored local CSS, fonts, Material Icons (UI iconography), official openSUSE logos, and configured distro icons and screenshots |
+| `GET /api/status` | Returns `{"active_id": str \| null, "active_name": str \| null}` |
+| `POST /api/launch/<id>` | Launches flavor `<id>`; returns `200`, `404` (unknown id), or `409` (busy) |
+| `POST /api/reset` | Restarts the currently active flavor fresh; returns `200`, `409` (no active VM or busy) |
+
+## Air-Gapped Frontend & Kiosk Browser
+
+- **Zero runtime internet access:** all CSS, fonts (`Source Sans 3`, `Source
+  Code Pro`), Material Icons (UI iconography only), official openSUSE logos and
+  distro icons, and screenshots are served locally from `/static/`.
+- **Brand compliance:** follows `openSUSE Brand & Web Design Guidelines (Draft).md`
+- **Minimal vanilla JS:**
+  - Switches visible distro/flavor details client-side.
+  - Shows a confirmation dialog before launching a different distro or resetting
+    while a VM is active.
+  - Polls `GET /api/status` (~2s) to display the active VM banner and
+    enable/disable the **Reset VM** button.
+  - Touch ergonomics: `touch-action: manipulation; user-select: none`.
+- **Firefox Kiosk profile:** generated ephemerally before launch with
+  `apz.allow_zooming = false` (disables pinch-zoom) and captive-portal checks
+  disabled.
+
+## Testing Strategy
+
+Favor real integration and whole-system tests with lightweight fixtures over mock-heavy unit tests:
+
+1. **Pure logic tests (minimal):** `distros.toml` schema validation, EDID size
+   parsing, and `vendor:product` input grouping using captured real hardware
+   fixtures (`inputs.json`, `outputs.json`, `edid.txt`)
+2. **Backend + HTTP + process integration tests:** real `ThreadingHTTPServer`,
+   real generated HTML/static files, fixture `distros.toml`, and real subprocess
+   lifecycles (launch, reset, concurrent `409`, generation-guarded guest exit
+   cleanup)
+3. **Whole-container headless Sway integration test:** runs the real container
+   with `WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=2`,
+   `TOUCH_OUTPUT=HEADLESS-1`, `TV_OUTPUT=HEADLESS-2`, real Sway, real Firefox
+   Kiosk, real HTTP backend, and a lightweight GTK fixture window (or tiny QEMU
+   test image), verifying via `swaymsg -t get_tree` and HTTP calls that Firefox
+   stays pinned on output 1, the VM window stays on output 2, idle switches only
+   output 2 to `teaser`, and VM exit returns output 2 to `teaser`
+4. **Local Wayland desktop preview & manual booth acceptance checklist:** nested
+   Wayland preview script plus physical hardware verification of the 2-keyboard
+   VT split, 4-corner touch mapping and a TV power-cycle restart
