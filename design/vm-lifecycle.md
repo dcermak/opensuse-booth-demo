@@ -94,9 +94,12 @@ Applied deterministically in `images/booth.kiwi`, `images/root/`,
   `sudo`, a polkit rule granting `demo` admin authorization and upstream
   `openSUSE-repos-*` installed. Desktop autologin uses openSUSE's
   `/etc/sysconfig/displaymanager` (`DISPLAYMANAGER_AUTOLOGIN`) plus the
-  installed DM service; MicroOS uses a `getty@tty1` drop-in.
+  installed DM service (with an `/etc/sddm.conf.d/` `DefaultSession` drop-in
+  to `plasmawayland.desktop` when `sddm-qt6-branding-openSUSE` is absent, as on
+  Kalpa). MicroOS uses a `getty@tty1` drop-in.
   `gnome-keyring-pam` and `pam_kwallet6` are omitted where optional so autologin
-  does not prompt to unlock a keyring.
+  does not prompt to unlock a keyring
+
 - **Booth-selectable locale & keyboard layout:** `glibc-locale` and
   `xkeyboard-config` are installed in every image. `booth-locale.service` runs
   early (`DefaultDependencies=no`, `After=local-fs.target`, before
@@ -105,15 +108,19 @@ Applied deterministically in `images/booth.kiwi`, `images/root/`,
   credentials from QEMU SMBIOS and applying them to `/etc/locale.conf`,
   `/etc/vconsole.conf`, `/etc/X11/xorg.conf.d/00-keyboard.conf`, and the `demo`
   desktop session config on the ephemeral overlay.
+
 - **GRUB timeout `0`**
+
 - **Welcome experience:** `jeos-firstboot` and `gnome-initial-setup` are omitted
   and `systemd-firstboot.service` is masked. GUI welcome apps are left:
   `opensuse-welcome`, `plasma6-welcome`, and `gnome-tour` so that the visitors
   get the default openSUSE experience after installation
+
 - **No guest screen lock, idle suspend, or display blanking** systemd sleep
   targets are masked; GNOME uses system dconf defaults; KDE/Kalpa disable
   `kscreenlockerrc` autolock and mask `plasma-powerdevil.service`; XFCE
   disables power-manager DPMS/blanking and the installed screensaver
+
 - **Timers, indexers & PackageKit:** all enabled `.timer` units and
   `rebootmgr.service` are masked so stale `Persistent=true` timers and
   automatic reboots never fire on visitor launches;
@@ -139,12 +146,14 @@ nothing then
    Flathub installation finish into the base disk. Before shutdown,
    `booth-finalize.sh` deletes `~/.config/kwinoutputconfig.json` (avoiding a
    persisted headless resolution), clears welcome-app "seen" markers so visitors
-   see them fresh, runs `fstrim -a`, writes JSON status to `booth.finalize`, and
-   powers off
+   see them fresh, counts installed Flatpak apps under `demo`, runs
+   `fstrim -a`, writes JSON status to `booth.finalize`, and powers off
+
 2. **Pass 2 (booth-mode smoke test):** boots the finalized disk with
    `snapshot=on`, `unit=1,snapshot=on` OVMF vars, offline slirp (`restrict=on`),
    and test SMBIOS `booth.locale`/`booth.keymap` credentials. Asserts zero QMP
    `RESET` events, an active `demo` session, zero failed systemd units, and
    applied locale/keymap; saves a QMP `screendump` and serial log on failure.
+
 3. **Compaction:** rewrites the finalized image with `qemu-img convert -O qcow2`
    to drop trimmed blocks while staying uncompressed for fast booth launches.

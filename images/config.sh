@@ -121,6 +121,14 @@ elif rpm -q sddm-qt6 >/dev/null 2>&1 || rpm -q sddm >/dev/null 2>&1; then
         baseUpdateSysConfig /etc/sysconfig/displaymanager DISPLAYMANAGER sddm
         baseUpdateSysConfig /etc/sysconfig/displaymanager DISPLAYMANAGER_AUTOLOGIN demo
     fi
+    # Kalpa omits sddm-qt6-branding-openSUSE (10-plasma.conf), leaving 00-general.conf pointing at nonexistent xsessions/default.desktop
+    if [ -f /usr/share/wayland-sessions/plasmawayland.desktop ] && ! [ -f /usr/lib/sddm/sddm.conf.d/10-plasma.conf ]; then
+        install -d -m 0755 /etc/sddm.conf.d
+        cat > /etc/sddm.conf.d/30-booth-session.conf <<'EOF'
+[General]
+DefaultSession=/usr/share/wayland-sessions/plasmawayland.desktop
+EOF
+    fi
     # Mask PowerDevil user unit so Plasma never dims/blanks/suspends the VM display
     mkdir -p /etc/systemd/user
     ln -sf /dev/null /etc/systemd/user/plasma-powerdevil.service

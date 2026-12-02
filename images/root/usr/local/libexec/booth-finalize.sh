@@ -33,10 +33,10 @@ echo "booth-finalize: target=${TARGET} session=${DEMO_SESSION:-none}"
 if [ "$MODE" = "finalize" ] && { [ -x /usr/bin/kalpa-firstboot ] || ls /etc/xdg/autostart/*kalpa-firstboot* >/dev/null 2>&1; }; then
     echo "booth-finalize: Kalpa detected, waiting for kalpa-firstboot"
     for _ in $(seq 1 30); do
-        pgrep -f 'kalpa-firstboot' >/dev/null 2>&1 && break
+        pgrep -f '/usr/bin/kalpa-firstboot' >/dev/null 2>&1 && break
         sleep 1
     done
-    while pgrep -f 'kalpa-firstboot|flatpak' >/dev/null 2>&1; do
+    while pgrep -f '/usr/bin/kalpa-firstboot' >/dev/null 2>&1; do
         sleep 5
     done
     echo "booth-finalize: kalpa-firstboot finished"
@@ -47,7 +47,7 @@ sleep 5
 
 FLATPAK_APPS=0
 if command -v flatpak >/dev/null 2>&1; then
-    FLATPAK_APPS="$(flatpak list --app --columns=application 2>/dev/null | wc -l | tr -d '[:space:]')"
+    FLATPAK_APPS="$(runuser -u demo -- flatpak list --app --columns=application 2>/dev/null | wc -l | tr -d '[:space:]')"
 fi
 
 if [ "$MODE" = "finalize" ]; then
