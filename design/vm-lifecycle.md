@@ -65,8 +65,7 @@ Backend VM state is a single `active_flavor_id: str | None` plus the active
 
 All 9 guest flavors are built from one composable KIWI 11 description
 (`images/booth.kiwi`, `images/config.sh`, `images/disk.sh`, `images/root/`)
-using `kiwi-ng system boxbuild` locally and in a 9-job GitHub Actions matrix
-(`.github/workflows/build-images.yml`, one runner per flavor):
+using `kiwi-ng system boxbuild` locally and in a 9-job GitHub Actions matrix:
 
 | Flavor | Base OS | Desktop / Target | Root FS |
 | --- | --- | --- | --- |

@@ -1,0 +1,82 @@
+---
+name: Build Booth VM Images
+
+on:
+  push:
+    branches:
+      - "main"
+  schedule:
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      use_container:
+        description: Use kiwi boxbuild --container (Podman on runner disk)
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor:
+          - tumbleweed-gnome
+          - tumbleweed-kde
+          - tumbleweed-xfce
+          - leap-gnome
+          - leap-kde
+          - slowroll-gnome
+          - slowroll-kde
+          - kalpa
+          - microos
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/share/swift /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Enable KVM and install build dependencies
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -la /dev/kvm
+
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qemu-system-x86 qemu-utils ovmf zstd podman python3-pip sqv
+          python3 -m pip install --break-system-packages kiwi
+
+      - name: Build, finalize, and smoke-test ${{ matrix.flavor }}
+        run: |
+          extra_args=()
+          if [ "${{ inputs.use_container }}" = "true" ]; then
+            extra_args+=(--container)
+          fi
+          python3 images/build.py \
+            --flavor "${{ matrix.flavor }}" \
+            --output-dir build/images \
+            --compress-zstd \
+            "${extra_args[@]}"
+
+      - name: Upload finalized image artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: booth-image-${{ matrix.flavor }}
+          path: build/images/${{ matrix.flavor }}.qcow2.zst
+          retention-days: 14
+
+      - name: Upload finalization and smoke-test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: booth-logs-${{ matrix.flavor }}
+          path: build/images/${{ matrix.flavor }}-logs/
+          retention-days: 7
