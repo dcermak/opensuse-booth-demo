@@ -1,6 +1,6 @@
 #!/bin/bash
 # Check 2 (real booth hardware with seatd-systemd): verify 2-seat Sway, 2 keyboards,
-# touchscreen mapping, interactive prompt, idle session end, and TV power-cycle restarts.
+# touchscreen mapping, interactive prompt, guest exit to teaser, and TV power-cycle restarts.
 set -euo pipefail
 
 usage() {
@@ -8,7 +8,6 @@ usage() {
 Usage: scripts/verify/verify-hardware.sh [--no-build] [--gl] IMAGE.qcow2
 
 Optional env overrides:
-  IDLE_TIMEOUT=<sec>       default: 15
   STATE_DIR=<dir>          default: /var/lib/booth/state (delete hardware.json
                            there to get the interactive prompt again)
 EOF
@@ -53,8 +52,9 @@ cat <<'EOF'
 2. Admin keyboard (plugged in / fallback seat touch): Ctrl+Alt+F2 opens tty2; Ctrl+Alt+F1 returns cleanly.
 3. Touchscreen: tapping all 4 corners toggles only the 4 Firefox buttons, never moves big-screen cursor.
 4. Audience mouse: clamped to big screen; cannot cross onto touchscreen.
-5. Idle timeout: after IDLE_TIMEOUT without audience input the VM is closed and the big screen
-   shows the teaser; the touchscreen stays on Firefox (touch input does not prevent this).
+5. Always-on display & teaser: leaving the VM untouched keeps it running on the big screen
+   without blanking; shutting down the guest returns the big screen to the teaser, and
+   tapping Launch/Restart VM on the touchscreen starts a fresh VM.
 6. TV power-cycle: the touchscreen shows "TV not connected" until the TV is back, then the
    session restarts without any prompt.
 7. In another SSH shell, run: scripts/verify/capture-fixtures.sh
@@ -79,7 +79,6 @@ while true; do
         --volume "$STATE_DIR:/var/lib/booth/state" \
         --env MODE=hardware \
         --env USE_GL="$USE_GL" \
-        --env IDLE_TIMEOUT="${IDLE_TIMEOUT:-15}" \
         "$CONTAINER_IMAGE" || rc=$?
     (( rc == 75 )) || exit "$rc"
     sleep 3

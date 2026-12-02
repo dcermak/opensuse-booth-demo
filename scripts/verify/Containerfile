@@ -1,7 +1,7 @@
 FROM registry.opensuse.org/opensuse/tumbleweed:latest
 
 RUN zypper --non-interactive install --no-recommends \
-      sway swaybg swayidle MozillaFirefox \
+      sway swaybg MozillaFirefox \
       qemu-x86 qemu-hw-display-virtio-gpu qemu-hw-display-virtio-gpu-pci \
       qemu-hw-display-virtio-vga qemu-ui-gtk qemu-ui-opengl \
       libseat1 Mesa-dri xkeyboard-config \

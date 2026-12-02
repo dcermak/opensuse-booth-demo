@@ -8,7 +8,6 @@ define one flavor and the UI omits the flavor selector.
 
 ```toml
 [display]
-idle_timeout_sec = 300
 teaser_image = "/etc/booth/teaser.png"
 
 [guest]
@@ -83,8 +82,8 @@ Favor real integration and whole-system tests with lightweight fixtures over moc
    `hardware.json` (touch = `HEADLESS-1`, TV = `HEADLESS-2`), real Sway, real Firefox
    Kiosk, real HTTP backend, and a lightweight GTK fixture window (or tiny QEMU
    test image), verifying via `swaymsg -t get_tree` and HTTP calls that Firefox
-   stays pinned on output 1, the VM window stays on output 2, idle closes the
-   VM, and VM exit returns output 2 to `teaser`
+   stays pinned on output 1, the VM window stays on output 2, and VM exit
+   (e.g. guest shutdown) returns output 2 to `teaser`
 4. **Local Wayland desktop preview & manual booth acceptance checklist:** nested
    Wayland preview script plus physical hardware verification of the 2-keyboard
    VT split, blocked QEMU hotkeys on the audience keyboard, 4-corner touch

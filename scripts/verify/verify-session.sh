@@ -10,7 +10,6 @@ umask 077
 : "${XDG_RUNTIME_DIR:=/tmp/booth-runtime}"
 : "${TMPDIR:=/var/tmp}"
 : "${MODE:=nested}"
-: "${IDLE_TIMEOUT:=15}"
 : "${USE_GL:=0}"
 : "${VM_IMAGE:=/images/test.qcow2}"
 : "${VM_RAM_MB:=4096}"
@@ -49,63 +48,15 @@ test -f "$VM_IMAGE" || { echo "Missing VM image: $VM_IMAGE" >&2; exit 1; }
 
 TEASER_PNG=/etc/booth/teaser.png
 
-# 1. Start minimal loopback HTTP server BEFORE Firefox so the kiosk loads cleanly.
-python3 - "$API_ADDR" "$API_PORT" <<'PYEOF' &
-import sys
-from http.server import BaseHTTPRequestHandler, HTTPServer
-
-HTML = b"""<!doctype html>
-<html><head><meta charset="utf-8"><title>Booth Verify Kiosk</title>
-<style>
-  html, body { margin: 0; height: 100%; background: #173f4f; color: #fff;
-    font-family: sans-serif; touch-action: manipulation; user-select: none; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; height: 100%; }
-  button { font-size: 2rem; border: 2px solid #35b9ab; background: #1e4d60; color: #fff; }
-  button.hit { background: #73ba25; color: #173f4f; }
-</style></head><body>
-<div class="grid">
-  <button onclick="this.classList.toggle('hit')">Top-Left</button>
-  <button onclick="this.classList.toggle('hit')">Top-Right</button>
-  <button onclick="this.classList.toggle('hit')">Bottom-Left</button>
-  <button onclick="this.classList.toggle('hit')">Bottom-Right</button>
-</div></body></html>"""
-
-class Handler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(HTML)))
-        self.end_headers()
-        self.wfile.write(HTML)
-    def log_message(self, *_args):
-        pass
-
-HTTPServer((sys.argv[1], int(sys.argv[2])), Handler).serve_forever()
-PYEOF
-HTTP_PID=$!
-
 cleanup() {
     local rc=$?
-    kill "${QEMU_PID:-}" "${WATCH_PID:-}" "${IDLE_PID:-}" "${FF_PID:-}" "${SWAY_PID:-}" "$HTTP_PID" 2>/dev/null || true
+    kill "${WATCH_PID:-}" "${FF_PID:-}" "${HTTP_PID:-}" "${SWAY_PID:-}" 2>/dev/null || true
     wait 2>/dev/null || true
     exit "$rc"
 }
 trap cleanup EXIT INT TERM
 
-# Wait until HTTP port is listening.
-python3 - "$API_ADDR" "$API_PORT" <<'PYEOF'
-import socket, sys, time
-addr, port = sys.argv[1], int(sys.argv[2])
-for _ in range(50):
-    try:
-        with socket.create_connection((addr, port), timeout=0.2):
-            sys.exit(0)
-    except OSError:
-        time.sleep(0.1)
-sys.exit("HTTP server did not start")
-PYEOF
-
-# 2. Minimal Sway config (no keybindings, focus rules, seats configured live via swaymsg).
+# 1. Minimal Sway config (no keybindings, focus rules, seats configured live via swaymsg).
 SWAY_CFG="$XDG_RUNTIME_DIR/sway.conf"
 cat > "$SWAY_CFG" <<'EOF'
 default_border none
@@ -142,7 +93,7 @@ test -S "$SWAYSOCK" || { echo "Sway IPC socket did not appear" >&2; exit 1; }
 test -n "$SWAY_WAYLAND_DISPLAY" || { echo "Sway Wayland socket did not appear in $XDG_RUNTIME_DIR" >&2; exit 1; }
 export WAYLAND_DISPLAY="$SWAY_WAYLAND_DISPLAY"
 
-# 3. Output & input discovery (saved choice, EDID, interactive prompt), seats,
+# 2. Output & input discovery (saved choice, EDID, interactive prompt), seats,
 #    QEMU hotkey blocking and TV mode cap.
 DISCOVERED=$(booth-discover "$MODE")
 read -r TOUCH_OUTPUT TV_OUTPUT <<<"$DISCOVERED"
@@ -158,12 +109,7 @@ swaymsg 'for_window [app_id="^firefox"] fullscreen enable'
 swaymsg 'assign [app_id="^qemu"] workspace vm'
 swaymsg 'for_window [app_id="^qemu"] fullscreen enable'
 
-# 4. Idle ends the session; watch ONLY seat0 (audience keyboard + mouse).
-swayidle -w -S seat0 \
-    timeout "$IDLE_TIMEOUT" 'swaymsg "[app_id=\"^qemu\"] kill"' &
-IDLE_PID=$!
-
-# Any output set change ends this run so the caller restarts it.
+# 3. Any output set change ends this run so the caller restarts it.
 python3 - <<'PYEOF' &
 import json, subprocess
 
@@ -181,36 +127,7 @@ sub.kill()
 PYEOF
 WATCH_PID=$!
 
-# 5. Prepare Firefox kiosk profile and launch on touch output.
-cat > "$HOME/profile/user.js" <<'EOF'
-user_pref("apz.allow_zooming", false);
-user_pref("network.captive-portal-service.enabled", false);
-user_pref("browser.quitShortcut.disabled", true);
-user_pref("browser.tabs.closeWindowWithLastTab", false);
-user_pref("browser.shell.checkDefaultBrowser", false);
-user_pref("browser.aboutwelcome.enabled", false);
-user_pref("browser.startup.homepage_override.mstone", "ignore");
-EOF
-
-swaymsg "workspace kiosk"
-firefox --no-remote --profile "$HOME/profile" --kiosk "http://${API_ADDR}:${API_PORT}/" &
-FF_PID=$!
-
-# Wait for Firefox to map before moving seat0 off the kiosk workspace.
-FF_MAPPED=0
-for _ in $(seq 1 100); do
-    if swaymsg -t get_tree -r | jq -e '.. | objects | select(.app_id? | tostring | startswith("firefox"))' >/dev/null; then
-        FF_MAPPED=1
-        break
-    fi
-    sleep 0.2
-done
-(( FF_MAPPED == 1 )) || { echo "Firefox window did not map on Sway" >&2; exit 1; }
-
-# Move seat0 off the kiosk so new-window focus never leaves it typing into Firefox.
-swaymsg "workspace teaser"
-
-# 6. Resolve UEFI OVMF firmware from /usr/share/qemu/firmware/*.json.
+# 4. Resolve UEFI OVMF firmware and QEMU args before starting HTTP/VM supervisor.
 read -r OVMF_CODE OVMF_CODE_FMT OVMF_VARS OVMF_VARS_FMT < <(
 python3 - <<'PYEOF'
 import fnmatch, glob, json, os, sys
@@ -254,25 +171,235 @@ if [[ -r /dev/kvm && -w /dev/kvm ]]; then
     CPU_ARGS=(-cpu host)
 fi
 
-# 7. Launch QEMU directly with snapshot=on (base image and OVMF vars stay immutable).
-swaymsg "workspace vm"
-qemu-system-x86_64 \
-    -machine q35 \
-    "${ACCEL_ARGS[@]}" \
-    "${CPU_ARGS[@]}" \
-    -smp "$VM_CPUS" \
-    -m "$VM_RAM_MB" \
-    -nodefaults -monitor none -serial none -audio none \
-    -drive "if=pflash,unit=0,format=${OVMF_CODE_FMT},readonly=on,file=${OVMF_CODE}" \
-    -drive "if=pflash,unit=1,format=${OVMF_VARS_FMT},snapshot=on,file=${OVMF_VARS}" \
-    -drive "file=${VM_IMAGE},format=qcow2,if=virtio,snapshot=on" \
-    -device "$GPU_DEV" \
-    -device virtio-tablet-pci \
-    -netdev user,id=net0 -device virtio-net-pci,netdev=net0 \
-    -display "$DISPLAY_OPT" &
-QEMU_PID=$!
-# Counts as seat0 activity, restarting the idle timer for the new session.
-swaymsg seat seat0 cursor move 0 0
+QEMU_CMD=(
+    qemu-system-x86_64
+    -machine q35
+    "${ACCEL_ARGS[@]}"
+    "${CPU_ARGS[@]}"
+    -smp "$VM_CPUS"
+    -m "$VM_RAM_MB"
+    -nodefaults -monitor none -serial none -audio none
+    -drive "if=pflash,unit=0,format=${OVMF_CODE_FMT},readonly=on,file=${OVMF_CODE}"
+    -drive "if=pflash,unit=1,format=${OVMF_VARS_FMT},snapshot=on,file=${OVMF_VARS}"
+    -drive "file=${VM_IMAGE},format=qcow2,if=virtio,snapshot=on"
+    -device "$GPU_DEV"
+    -device virtio-tablet-pci
+    -netdev user,id=net0 -device virtio-net-pci,netdev=net0
+    -display "$DISPLAY_OPT"
+)
+
+# 5. Start loopback HTTP + VM lifecycle server BEFORE Firefox so kiosk loads cleanly.
+python3 - "$API_ADDR" "$API_PORT" "${QEMU_CMD[@]}" <<'PYEOF' &
+import json
+import signal
+import subprocess
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HTML = b"""<!doctype html>
+<html><head><meta charset="utf-8"><title>Booth Verify Kiosk</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #173f4f; color: #fff;
+    font-family: sans-serif; touch-action: manipulation; user-select: none; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; height: 100%; }
+  .grid button { font-size: 2rem; border: 2px solid #35b9ab; background: #1e4d60; color: #fff; }
+  .grid button.hit { background: #73ba25; color: #173f4f; }
+  #controls { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.75rem;
+    padding: 1.5rem 2rem; border-radius: 0.75rem; background: rgba(16, 42, 53, 0.94);
+    border: 2px solid #73ba25; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
+  #status { font-size: 1.25rem; }
+  #launch-btn { font-size: 1.5rem; font-weight: 700; padding: 0.9rem 2rem; border: none;
+    border-radius: 0.5rem; background: #73ba25; color: #173f4f; cursor: pointer; }
+  #launch-btn:disabled { opacity: 0.6; }
+</style></head><body>
+<div class="grid">
+  <button onclick="this.classList.toggle('hit')">Top-Left</button>
+  <button onclick="this.classList.toggle('hit')">Top-Right</button>
+  <button onclick="this.classList.toggle('hit')">Bottom-Left</button>
+  <button onclick="this.classList.toggle('hit')">Bottom-Right</button>
+</div>
+<div id="controls">
+  <div id="status">Checking VM...</div>
+  <button id="launch-btn" onclick="launchVm()">Launch VM</button>
+</div>
+<script>
+  const statusEl = document.getElementById('status');
+  const launchBtn = document.getElementById('launch-btn');
+  function applyState(active) {
+    statusEl.textContent = active ? 'VM running on TV' : 'No VM running (teaser on TV)';
+    launchBtn.textContent = active ? 'Restart VM' : 'Launch VM';
+  }
+  async function refresh() {
+    try {
+      const res = await fetch('/api/status');
+      if (res.ok) applyState((await res.json()).active);
+    } catch (_) {}
+  }
+  async function launchVm() {
+    launchBtn.disabled = true;
+    statusEl.textContent = 'Launching VM...';
+    try {
+      const res = await fetch('/api/launch', { method: 'POST' });
+      if (res.ok) applyState((await res.json()).active);
+    } finally {
+      launchBtn.disabled = false;
+      refresh();
+    }
+  }
+  refresh();
+  setInterval(refresh, 1000);
+</script>
+</body></html>"""
+
+ADDR, PORT = sys.argv[1], int(sys.argv[2])
+QEMU_CMD = sys.argv[3:]
+
+lock = threading.Lock()
+active_proc = None
+generation = 0
+
+
+def stop_proc(proc):
+    if proc is not None and proc.poll() is None:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+
+
+def wait_vm(gen, proc):
+    global active_proc
+    proc.wait()
+    with lock:
+        if generation == gen:
+            active_proc = None
+            subprocess.run(
+                ["swaymsg", "workspace", "teaser"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+
+
+def launch_vm():
+    global active_proc, generation
+    if not lock.acquire(blocking=False):
+        return False
+    try:
+        stop_proc(active_proc)
+        active_proc = None
+        subprocess.run(["swaymsg", "workspace", "vm"], check=True, stdout=subprocess.DEVNULL)
+        generation += 1
+        gen = generation
+        proc = subprocess.Popen(QEMU_CMD)
+        active_proc = proc
+        threading.Thread(target=wait_vm, args=(gen, proc), daemon=True).start()
+        return True
+    finally:
+        lock.release()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def send_json(self, code, payload):
+        body = json.dumps(payload).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path == "/api/status":
+            proc = active_proc
+            active = proc is not None and proc.poll() is None
+            self.send_json(200, {"active": active})
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(HTML)))
+        self.end_headers()
+        self.wfile.write(HTML)
+
+    def do_POST(self):
+        if self.path != "/api/launch":
+            self.send_error(404)
+            return
+        if not launch_vm():
+            self.send_json(409, {"error": "busy"})
+            return
+        self.send_json(200, {"active": True})
+
+    def log_message(self, *_args):
+        pass
+
+
+server = ThreadingHTTPServer((ADDR, PORT), Handler)
+
+
+def handle_signal(_signum, _frame):
+    stop_proc(active_proc)
+    sys.exit(0)
+
+
+signal.signal(signal.SIGTERM, handle_signal)
+signal.signal(signal.SIGINT, handle_signal)
+server.serve_forever()
+PYEOF
+HTTP_PID=$!
+
+# Wait until HTTP port is listening.
+python3 - "$API_ADDR" "$API_PORT" <<'PYEOF'
+import socket, sys, time
+addr, port = sys.argv[1], int(sys.argv[2])
+for _ in range(50):
+    try:
+        with socket.create_connection((addr, port), timeout=0.2):
+            sys.exit(0)
+    except OSError:
+        time.sleep(0.1)
+sys.exit("HTTP server did not start")
+PYEOF
+
+# 6. Prepare Firefox kiosk profile and launch on touch output.
+cat > "$HOME/profile/user.js" <<'EOF'
+user_pref("apz.allow_zooming", false);
+user_pref("network.captive-portal-service.enabled", false);
+user_pref("browser.quitShortcut.disabled", true);
+user_pref("browser.tabs.closeWindowWithLastTab", false);
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+EOF
+
+swaymsg "workspace kiosk"
+firefox --no-remote --profile "$HOME/profile" --kiosk "http://${API_ADDR}:${API_PORT}/" &
+FF_PID=$!
+
+# Wait for Firefox to map before moving seat0 off the kiosk workspace.
+FF_MAPPED=0
+for _ in $(seq 1 100); do
+    if swaymsg -t get_tree -r | jq -e '.. | objects | select(.app_id? | tostring | startswith("firefox"))' >/dev/null; then
+        FF_MAPPED=1
+        break
+    fi
+    sleep 0.2
+done
+(( FF_MAPPED == 1 )) || { echo "Firefox window did not map on Sway" >&2; exit 1; }
+
+# Move seat0 off the kiosk so new-window focus never leaves it typing into Firefox.
+swaymsg "workspace teaser"
+
+# 7. Launch initial QEMU session via the API.
+python3 - "$API_ADDR" "$API_PORT" <<'PYEOF'
+import sys, urllib.request
+req = urllib.request.Request(f"http://{sys.argv[1]}:{sys.argv[2]}/api/launch", method="POST", data=b"")
+with urllib.request.urlopen(req) as resp:
+    if resp.status != 200:
+        sys.exit(f"Unexpected launch status: {resp.status}")
+PYEOF
 
 sleep 3
 echo "=== Sway tree snapshot ==="
@@ -280,13 +407,10 @@ swaymsg -t get_tree -r | jq '[.. | objects | select(.app_id? != null) | {app_id,
 
 while true; do
     DONE=""
-    wait -n -p DONE "$WATCH_PID" "$SWAY_PID" ${QEMU_PID:+"$QEMU_PID"} || true
+    wait -n -p DONE "$WATCH_PID" "$SWAY_PID" "$FF_PID" "$HTTP_PID" || true
     if [[ "$DONE" == "$WATCH_PID" ]]; then
         echo "Output set changed, exiting for restart" >&2
         exit 75
-    elif [[ -n "${QEMU_PID:-}" && "$DONE" == "$QEMU_PID" ]]; then
-        QEMU_PID=""
-        swaymsg "workspace teaser"
     else
         exit 1
     fi

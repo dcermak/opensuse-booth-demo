@@ -2,14 +2,15 @@
 
 ## Topology
 
-The booth runs on a minimal openSUSE MicroOS host with all demo components inside a single Podman Quadlet container (`booth.container`).
+The booth runs on a minimal openSUSE MicroOS host with all demo components
+inside a single Podman Quadlet container (`booth.container`)
 
 - **Host packages:** `openssh-server`, `podman`, `seatd`, `seatd-systemd`,
   `firewalld`
 - **Host storage:** at least `100 GiB` free disk space for uncompressed sparse
   `.qcow2` images under `/var/lib/booth/images/` (9 images at ~5–10 GiB each)
   plus space in `/var/tmp` for overlays
-- **Single container contents:** `sway`, `swaybg`, `swayidle`, `MozillaFirefox`,
+- **Single container contents:** `sway`, `swaybg`, `MozillaFirefox`,
   `qemu-x86`, `qemu-hw-display-virtio-gpu`, `qemu-hw-display-virtio-gpu-pci`,
   `qemu-hw-display-virtio-vga`, `qemu-ui-gtk`, `qemu-ui-opengl`, `libseat1`,
   `Mesa-dri`, `xkeyboard-config`, the Python backend (`jinja2` + stdlib), and
@@ -27,14 +28,13 @@ The Python entrypoint is the container's main process:
 1. Starts the loopback HTTP server first so Firefox never loads an error page
 2. Starts `sway`, waits for `SWAYSOCK` and Sway's Wayland socket
    (`$XDG_RUNTIME_DIR/wayland-*`), and exports `WAYLAND_DISPLAY` to that socket
-   for all subsequent Wayland clients (`firefox`, `swayidle`, QEMU)
-3. Runs stateless output and input discovery, configures both Sway seats, and
-   starts `swayidle -S seat0`
+   for all subsequent Wayland clients (`firefox`, QEMU)
+3. Runs stateless output and input discovery and configures both Sway seats
 4. Launches Firefox Kiosk on the touchscreen output and waits for it to map
    before moving `seat0` focus to the TV
 5. Spawns and reaps QEMU child processes on API requests.
 
-If any long-lived child (HTTP server, `sway`, Firefox, `swayidle`) exits or the
+If any long-lived child (HTTP server, `sway`, Firefox) exits or the
 connected display set changes, the entrypoint exits so systemd's
 `Restart=always` restarts the container cleanly. Only VM child exits are handled
 in-process. The saved hardware choice makes these restarts unattended.

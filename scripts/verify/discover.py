@@ -5,9 +5,11 @@ Usage: booth-discover nested|hardware
 Prints "<touch_output> <tv_output>" on stdout.
 """
 
+from collections import Counter
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -169,6 +171,28 @@ def ids(devices, kind):
     return list(dict.fromkeys(i["identifier"] for i in devices if i["type"] == kind))
 
 
+def sysfs_physical_devices():
+    # TODO docstring, return type
+    devs = {}
+    for path in glob.glob("/sys/class/input/input*"):
+        try:
+            with open(f"{path}/id/vendor") as f:
+                vendor = int(f.read().strip(), 16)
+            with open(f"{path}/id/product") as f:
+                product = int(f.read().strip(), 16)
+            with open(f"{path}/name") as f:
+                name = f.read().strip()
+            with open(f"{path}/phys") as f:
+                phys = f.read().strip()
+            with open(f"{path}/uniq") as f:
+                uniq = f.read().strip()
+        except OSError:
+            continue
+        phys_base = re.sub(r"/input\d+", "", phys)
+        devs.setdefault((vendor, product, name), set()).add((phys_base, uniq))
+    return devs
+
+
 def main():
     hardware = sys.argv[1] == "hardware"
     outputs = wait_for_two_outputs()
@@ -191,22 +215,34 @@ def main():
             if vp(i)[0] != 0 and vp(i) not in touch_vps:
                 groups.setdefault(vp(i), []).append(i)
         candidates = [i for g in groups.values() for i in g]
-        kbd_ids = [i["identifier"] for i in candidates if i["type"] == "keyboard"]
-        if len(kbd_ids) != len(set(kbd_ids)):
-            sys.exit(
-                "Identical keyboard identifiers found: admin keyboards must be a "
-                "different model than the audience keyboard and plugged in after boot"
-            )
+        kbd_counts = Counter(
+            i["identifier"] for i in candidates if i["type"] == "keyboard"
+        )
+        if any(c > 1 for c in kbd_counts.values()):
+            phys_devs = sysfs_physical_devices()
+            for i in candidates:
+                if i["type"] == "keyboard" and kbd_counts[i["identifier"]] > 1:
+                    key = (i.get("vendor", 0), i.get("product", 0), i.get("name", ""))
+                    if len(phys_devs.get(key, ())) > 1:
+                        sys.exit(
+                            "Identical keyboard identifiers found: admin keyboards must be a "
+                            "different model than the audience keyboard and plugged in after boot"
+                        )
+        kbd_groups = {
+            g
+            for g, devs in groups.items()
+            if any(d["type"] == "keyboard" for d in devs)
+        }
+        has_kbd = bool(ids(candidates, "keyboard"))
+        has_ptr = bool(ids(candidates, "pointer"))
         by_id = {i["identifier"]: i for i in inputs}
         if kbd and mouse:
             audience_vps = {vp(by_id[kbd]), vp(by_id[mouse])}
-        elif (
-            1 <= len(groups) <= 2
-            and ids(candidates, "keyboard")
-            and ids(candidates, "pointer")
+        elif has_kbd and has_ptr and (
+            len(groups) == 1 or (len(groups) == 2 and len(kbd_groups) == 1)
         ):
             audience_vps = set(groups)
-        elif ids(candidates, "keyboard") and ids(candidates, "pointer"):
+        elif has_kbd and has_ptr:
             audience_vps = None
         else:
             sys.exit("Audience keyboard and mouse not found")

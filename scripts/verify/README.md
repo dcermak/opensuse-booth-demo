@@ -21,8 +21,10 @@ Confirm:
   GTK hotkeys are blocked)
 - 2D `virtio-gpu` responsiveness is acceptable (or note that `--gl` is
   required)
-- After 15s idle, the VM is closed and `WL-2` shows the dark-blue teaser while
-  `WL-1` stays on Firefox
+- Leaving the VM untouched keeps it running on `WL-2` without blanking;
+  shutting down the guest returns `WL-2` to the teaser while `WL-1` stays on
+  Firefox, and clicking **Launch VM** / **Restart VM** on the kiosk starts a
+  fresh VM on `WL-2`
 
 The output assignment is pre-filled in a temporary `hardware.json`, so no prompt
 appears
@@ -51,8 +53,10 @@ Confirm:
 - Tapping all 4 corners of the touchscreen toggles only the 4 Firefox buttons
   and never moves the big-screen cursor.
 - Audience mouse is clamped to the big screen and cannot reach the touchscreen.
-- After 15s without audience input, the VM is closed and only the TV shows the
-  teaser; touch input does not prevent this.
+- Leaving the VM untouched keeps it running on the TV without blanking;
+  shutting down the guest returns the TV to the teaser while the touchscreen
+  stays on Firefox, and tapping **Launch VM** / **Restart VM** on the
+  touchscreen starts a fresh VM on the TV.
 - Power-cycling the TV shows "TV not connected" on the touchscreen until the TV
   is back; the session then restarts without a prompt.
 

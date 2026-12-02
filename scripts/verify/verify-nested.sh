@@ -8,7 +8,7 @@ Usage: scripts/verify/verify-nested.sh [--no-build] [--gl] IMAGE.qcow2
 
 Runs Check 1 inside your current Wayland desktop session using WLR_WL_OUTPUTS=2:
   - WL-1 (simulated touchscreen): Firefox kiosk with 4-corner tap test
-  - WL-2 (simulated TV): QEMU GTK fullscreen, ended after 15s idle
+  - WL-2 (simulated TV): QEMU GTK fullscreen (stays on while running)
 
 The output assignment is pre-filled in a temporary hardware.json.
 EOF
@@ -70,5 +70,4 @@ podman run --rm --init --name booth-verify \
     --env WAYLAND_DISPLAY=/run/host-wayland.sock \
     --env MODE=nested \
     --env USE_GL="$USE_GL" \
-    --env IDLE_TIMEOUT="${IDLE_TIMEOUT:-15}" \
     "$CONTAINER_IMAGE"

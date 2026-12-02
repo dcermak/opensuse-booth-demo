@@ -8,7 +8,7 @@ records why the current design in `design/` diverges from it.
 - **`Architecture.md`:** Orchestrate VMs with `libvirt` from a Python backend.
 - **Current design:** Spawn `qemu-system-x86_64` directly from the Python
   entrypoint inside a single Podman Quadlet container (`booth.container`)
-  alongside `sway`, `swayidle`, and Firefox.
+  alongside `sway` and Firefox.
 - **Why:**
   - Keeps the MicroOS host minimal (`podman`, `seatd`, `seatd-systemd`,
     `openssh-server`, `firewalld`) with no modular libvirt daemon setup
@@ -48,13 +48,12 @@ records why the current design in `design/` diverges from it.
   keyboard + mouse only) and `seat touch` (`fallback true`, touchscreen + all
   other/newly plugged devices).
 - **Why:**
-  - USB passthrough detaches the keyboard and mouse from the host kernel,
-    blinding host-side idle detection (`swayidle`) unless guest agents or
-    fragile USB detach/reattach logic are added.
+  - No dynamic USB attach/detach or host device filtering is required across VM
+    launches and resets.
   - Sway executes all `swaymsg` IPC commands and resolves active workspaces
-    against `seat0`. Placing the audience pair on `seat0` lets `swayidle -S
-    seat0` and the backend manage TV focus directly while keeping the
-    touchscreen and newly plugged admin keyboards on `seat touch`.
+    against `seat0`. Placing the audience pair on `seat0` lets the backend
+    manage TV focus directly while keeping the touchscreen and newly plugged
+    admin keyboards on `seat touch`.
   - Per-device `xkb_options srvrkeys:none` blocks `Ctrl+Alt+Fn` VT switching on
     the audience keyboard alone, while any admin keyboard keeps the default
     keymap and can still switch to `tty2` for local recovery when SSH is
@@ -73,22 +72,18 @@ records why the current design in `design/` diverges from it.
   - Avoids cache warm-up, eviction, and replenishment complexity until real
     hardware boot times show it is actually needed.
 
-## 5. Static Teaser Image and Session Termination on Idle
+## 5. Static Teaser Image and Always-On Display
 
-- **`Architecture.md`:** Optional teaser video or full-screen image when idle
-  (without specifying whether the VM stays alive).
+- **`Architecture.md`:** Optional teaser video or full-screen image when idle.
 - **Current design:** Static image rendered by `swaybg` (`output <tv_output> bg
-  <teaser.png> fill`), and `swayidle -w -S seat0` closes the QEMU window on
-  timeout (`swaymsg '[app_id="^qemu"] kill'`), with `swaymsg seat seat0 cursor
-  move 0 0` after launch/reset to arm the timer.
+  <teaser.png> fill`) on `workspace teaser` whenever no VM is running; once a
+  VM is launched, the TV stays on indefinitely with no idle timeout or screen
+  blanking.
 - **Why:**
-  - `swaybg` avoids video-player idle-inhibitor conflicts (e.g. `mpv` inhibiting
-    idle and flip-flopping `swayidle`), extra focus/hotkey surface, and an extra
+  - `swaybg` avoids extra focus/hotkey surface and an extra video-player
     process to supervise.
-  - Ending the VM on idle guarantees the next booth visitor never inherits the
-    previous visitor's open browser sessions or typed data.
-  - Because `swayidle` only targets the QEMU window on the TV, the touchscreen
-    kiosk is never blanked or interrupted.
+  - Keeping the VM running with the display permanently awake avoids
+    interrupting active demos or blanking the booth screen.
 
 ## 6. On-Screen Sway Prompt & Conditional `hardware.json` Instead of a Terminal CLI
 

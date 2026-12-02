@@ -7,9 +7,8 @@ VMs are launched directly by the Python backend via `qemu-system-x86_64`
 - **Display:** native QEMU GTK backend (`-display
   gtk,full-screen=on,show-menubar=off,show-tabs=off`). Plain
   `gtk_window_fullscreen()` obeys Sway's `assign [app_id="^qemu"] workspace vm`
-  without spawning windows on the touchscreen. Window closing stays enabled so
-  the idle timeout can end the session via Sway's `kill`; visitors cannot
-  close the window (no title bars, no closing keybindings), and QEMU's own
+  without spawning windows on the touchscreen. Visitors cannot close the
+  window (no title bars, no closing keybindings), and QEMU's own
   hotkeys are blocked in Sway (see `display-and-input.md`). Optional `gl=on`
   with `virtio-vga-gl` if hardware verification shows 2D `virtio-gpu-pci` is
   sluggish
@@ -51,12 +50,11 @@ Backend VM state is a single `active_flavor_id: str | None` plus the active
   return HTTP `409 Conflict`
 - **Launch (`POST /api/launch/<id>`):** terminate any running QEMU process and
   wait for exit, switch `seat0` to `workspace vm`, spawn new QEMU with
-  incremented `generation`, update `active_flavor_id`, and restart the idle
-  timer with `swaymsg seat seat0 cursor move 0 0`
+  incremented `generation`, and update `active_flavor_id`
 - **Reset (`POST /api/reset`):** restarts the currently active
   `active_flavor_id` with a fresh `snapshot=on` session, like a launch
 - **Guest exit watcher:** a waiter thread blocks on `proc.wait()` (guest
-  shutdown, idle timeout, or crash). Under the lock, it clears
+  shutdown or crash). Under the lock, it clears
   `active_flavor_id` and runs `swaymsg workspace teaser` **only if**
   `generation` still matches the current launch (preventing a stopped VM from
   clobbering its replacement)

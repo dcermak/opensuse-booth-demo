@@ -1,14 +1,14 @@
-# Display, Input & Idle Timeout
+# Display & Input
 
 ## Two-Seat Sway Model
 
 Sway executes all IPC commands (`swaymsg`) against `seat0` and determines each
 output's active workspace from `seat0`. Putting the audience input pair on
-`seat0` lets `swayidle` and the backend control TV workspace focus directly.
+`seat0` lets the backend control TV workspace focus directly.
 
 | Seat | Fallback | Devices | Role |
 | --- | --- | --- | --- |
-| `seat0` | `false` | Audience keyboard + mouse only | Controls the VM on the TV; watched by `swayidle -S seat0` |
+| `seat0` | `false` | Audience keyboard + mouse only | Controls the VM on the TV |
 | `seat touch` | `true` | Touchscreen (+ companion interfaces) and all other / newly plugged devices | Operates Firefox Kiosk; absorbs admin keyboards |
 
 Both `seat touch fallback true` and `seat seat0 fallback false` are set
@@ -89,21 +89,25 @@ TV power-cycle) never need anyone at the booth.
 1. Query `swaymsg -t get_inputs -r`.
 2. **Touchscreen:** select all devices with `type == "touch"` plus any other
    interface sharing their `vendor:product` (some touchscreens also expose a
-   pointer interface that would otherwise wake `swayidle`). Attach all to `seat
-   touch` with `map_to_output <touch_output>`
+   companion pointer interface). Attach all to `seat touch` with
+   `map_to_output <touch_output>`
 3. **Audience keyboard & mouse:** use the saved choice if it matches. Otherwise
    ignore virtual/ACPI devices (`vendor == 0`, e.g. Power/Sleep buttons, Video
    Bus) and touchscreen `vendor:product` groups. Group remaining devices by
    `vendor:product` so multi-interface keyboards (Consumer/System Control) and
    wireless combo dongles count as one physical device.
-   - **Unambiguous (normal booth boot):** 1–2 groups collectively provide at
-     least one keyboard and one pointer -> attach all interfaces of those groups
-     to `seat0` automatically with zero prompts.
-   - **Duplicate identifiers:** Sway identifies inputs only by
-     `vendor:product:name`. If identical duplicate keyboard identifiers exist,
-     fail loudly (admin keyboards must be a different model from the audience
-     keyboard, and should be plugged in after boot)
-   - **Ambiguous (>1 real keyboard or mouse at startup):** run the
+   - **Unambiguous (normal booth boot):** 1 group providing both keyboard and
+     pointer (combo device), or 2 groups where only 1 provides a keyboard and at
+     least 1 provides a pointer -> attach all interfaces of those groups to
+     `seat0` automatically with zero prompts.
+   - **Duplicate physical keyboards:** Sway identifies inputs only by
+     `vendor:product:name`. Multiple keyboard interfaces on the same physical
+     device (matching `(phys, uniq)` in `/sys/class/input`, e.g. HID keyboard +
+     Consumer/System Control) are collapsed, while two separate physical
+     keyboards sharing the same Sway identifier fail loudly (admin keyboards must
+     be a different model from the audience keyboard, and should be plugged in
+     after boot).
+   - **Ambiguous (>1 keyboard group or >2 groups at startup):** run the
      [interactive prompt](#interactive-prompt).
 
 ### Interactive Prompt
@@ -126,20 +130,15 @@ in one go. Temporary bindings report picks through Sway's IPC `binding` event
    button1 nop pick <ptr>`.
 3. Remove the temporary bindings and write the saved choice
 
-## Idle Timeout (TV Only)
+## Always-On Display & TV Teaser
 
-- Both outputs stay awake permanently (`output * dpms on`); no `swaylock` or
-  global screen blanking is ever used
-- The touchscreen stays on `workspace kiosk` (Firefox) 100% of the time and is
-  never affected by idle timeouts
-- The teaser is a static image rendered by `swaybg` via `output <tv_output> bg
-  <teaser.png> fill`, visible whenever no VM window covers the TV (no video
-  player or idle-inhibitor conflicts)
-- Idle ends the session so the next visitor never inherits the previous
-  visitor's guest state (open browser sessions, typed data): `swayidle -w -S
-  seat0 timeout <N> 'swaymsg "[app_id=\"^qemu\"] kill"'` asks QEMU to close,
-  QEMU quits, and the guest exit watcher returns the TV to the teaser
-- After every launch and reset the backend runs `swaymsg seat seat0 cursor move
-  0 0`, which Sway counts as `seat0` activity. This restarts the idle timer so
-  a VM launched from the touchscreen gets the full `<N>` seconds and is ended
-  even if the audience keyboard and mouse are never touched
+- Both outputs stay awake permanently (`output * dpms on`); no `swaylock`,
+  `swayidle`, or screen blanking is ever used
+- The touchscreen stays on `workspace kiosk` (Firefox)
+- When no VM is running (at startup, or after a guest shuts down or crashes),
+  `seat0` sits on `workspace teaser`, showing the static teaser image rendered
+  by `swaybg` via `output <tv_output> bg <teaser.png> fill` ("pick your
+  openSUSE distro")
+- While a VM is running, `seat0` stays on `workspace vm` and the TV remains
+  on indefinitely until the guest exits or another VM / **Reset VM** is launched
+  from the touchscreen
