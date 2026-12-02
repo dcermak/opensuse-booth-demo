@@ -1,5 +1,5 @@
 ---
-name: Build Booth VM Images
+name: Build and Publish Booth VM Images
 
 on:
   push:
@@ -7,13 +7,10 @@ on:
       - "main"
   schedule:
     - cron: "0 2 * * 0"
-  workflow_dispatch:
-    inputs:
-      use_container:
-        description: Use kiwi boxbuild --container (Podman on runner disk)
-        required: false
-        default: false
-        type: boolean
+
+permissions:
+  contents: read
+  packages: write
 
 jobs:
   build:
@@ -36,6 +33,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set lowercase GHCR artifact reference
+        run: |
+          repo="${GITHUB_REPOSITORY,,}"
+          echo "ARTIFACT_REF=ghcr.io/${repo}/images/${{ matrix.flavor }}:latest" >> "$GITHUB_ENV"
+          echo "PACKAGE=${GITHUB_REPOSITORY#*/}/images/${{ matrix.flavor }}" >> "$GITHUB_ENV"
+
       - name: Free runner disk space
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/share/swift /opt/hostedtoolcache/CodeQL
@@ -55,23 +58,32 @@ jobs:
 
       - name: Build, finalize, and smoke-test ${{ matrix.flavor }}
         run: |
-          extra_args=()
-          if [ "${{ inputs.use_container }}" = "true" ]; then
-            extra_args+=(--container)
-          fi
           python3 images/build.py \
             --flavor "${{ matrix.flavor }}" \
             --output-dir build/images \
-            --compress-zstd \
-            "${extra_args[@]}"
+            --compress-zstd
 
-      - name: Upload finalized image artifact
-        if: success()
-        uses: actions/upload-artifact@v4
+      - name: Setup ORAS CLI
+        uses: oras-project/setup-oras@v1
+
+      - name: Publish ${{ matrix.flavor }} OCI artifact to GHCR (overwrite :latest)
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | oras login ghcr.io -u "${{ github.actor }}" --password-stdin
+          cd build/images
+          oras push \
+            --artifact-type application/vnd.opensuse.booth.vm-image \
+            --annotation "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            "${ARTIFACT_REF}" \
+            "${{ matrix.flavor }}.qcow2.zst:application/zstd"
+
+      - name: Prune untagged artifact versions in GHCR
+        continue-on-error: true
+        uses: actions/delete-package-versions@v5
         with:
-          name: booth-image-${{ matrix.flavor }}
-          path: build/images/${{ matrix.flavor }}.qcow2.zst
-          retention-days: 14
+          package-name: ${{ env.PACKAGE }}
+          package-type: container
+          min-versions-to-keep: 1
+          delete-only-untagged-versions: true
 
       - name: Upload finalization and smoke-test logs
         if: always()
