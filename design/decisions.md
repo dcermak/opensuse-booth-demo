@@ -65,7 +65,7 @@ records why the current design in `design/` diverges from it.
 - **`Architecture.md`:** Keep popular VMs pre-booted and frozen in the
   background ("hot cache") to reduce cold-boot time.
 - **Current design:** Always cold-boot on a fresh `snapshot=on` overlay, relying
-  on baked images and GRUB timeout `0` to keep boot fast.
+  on finalized images and GRUB timeout `0` to keep boot fast.
 - **Why:**
   - Worst-case booth hardware has 16 GB RAM, leaving no reliable headroom for
     multiple resident paused VMs alongside an active 4 GB VM, Firefox, and the
@@ -133,16 +133,17 @@ records why the current design in `design/` diverges from it.
   loopback-only for Firefox while preventing a guest VM from reaching
   `/api/launch` or `/api/reset`.
 
-## 9. In-Repo KIWI Guest Images with a One-Time Bake Step
+## 9. In-Repo KIWI Guest Images with Automated Headless Finalization
 
 - **`Architecture.md`:** Assumed pre-existing immutable `.qcow2` images on disk.
-- **Current design:** Build guest `.qcow2` images with KIWI in-repo and run a
-  one-time write-through bake boot before marking them immutable.
+- **Current design:** Build all 9 guest `.qcow2` images from one composable
+  KIWI description in-repo (`images/`) via `kiwi-ng system boxbuild`,
+  followed by an automated two-pass headless QEMU finalization and booth-mode smoke test
+  (see `design/decisions/guest-image-pipeline.md`).
 - **Why:**
   - Upstream openSUSE artifacts vary widely by distribution (live ISOs, raw OEM
     images, install-only ISOs for Slowroll); KIWI provides one consistent
     pipeline.
-  - Because every booth launch uses a fresh `snapshot=on` overlay, unbaked
-    images would re-run first-boot wizards, OEM resize, and welcome apps on
-    every launch, and background updaters/screen locks would interfere with
-    booth visitors.
+  - Fixed-size `<oem-resize>false</oem-resize>` images plus automated finalization
+    finish SELinux relabeling and Kalpa Flathub installation once into the base
+    disk so every `snapshot=on` visitor boot starts fast and clean.

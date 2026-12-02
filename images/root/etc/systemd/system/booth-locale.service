@@ -1,0 +1,15 @@
+[Unit]
+Description=Apply runtime booth locale and keyboard layout from QEMU SMBIOS credentials
+DefaultDependencies=no
+After=local-fs.target
+Before=sysinit.target shutdown.target display-manager.service gdm.service sddm.service lightdm.service getty@tty1.service systemd-vconsole-setup.service
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+ImportCredential=booth.locale
+ImportCredential=booth.keymap
+ExecStart=/usr/local/libexec/booth-locale.sh
+
+[Install]
+WantedBy=multi-user.target

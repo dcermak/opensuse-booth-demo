@@ -31,10 +31,16 @@ VMs are launched directly by the Python backend via `qemu-system-x86_64`
   so QEMU creates and unlinks the ephemeral NVRAM overlay in `TMPDIR` with no
   per-launch temp copy or cleanup.
 - **Immutable base disks:** base `.qcow2` images under `/var/lib/booth/images/`
-  are mounted read-only. QEMU opens the disk with `-drive
+  are mounted read-only (stored sparse and uncompressed on the booth host for
+  fast cold boot). QEMU opens the disk with `-drive
   file=<path>,format=qcow2,if=virtio,snapshot=on`, creating a temporary overlay
   in `TMPDIR` (`/var/tmp`) and immediately unlinking it (`BDRV_O_TEMPORARY`) so
   even `SIGKILL` leaks no disk files
+- **Runtime locale & keyboard layout:** passed per launch via systemd SMBIOS
+  type 11 credentials (`-smbios
+  type=11,value=io.systemd.credential:booth.locale=<locale>` and `-smbios
+  type=11,value=io.systemd.credential:booth.keymap=<keymap>`) so the same built
+  images work across events without needing rebuilding
 
 ## State Machine & Concurrency
 
@@ -57,25 +63,89 @@ Backend VM state is a single `active_flavor_id: str | None` plus the active
 
 ## Guest Images (`images/`)
 
-Guest images are built with KIWI so all distributions (Tumbleweed GNOME/KDE,
-Slowroll, Leap, Kalpa, MicroOS) share one reproducible pipeline producing UEFI
-GPT `.qcow2` disks
+All 9 guest flavors are built from one composable KIWI 11 description
+(`images/booth.kiwi`, `images/config.sh`, `images/disk.sh`, `images/root/`)
+using `kiwi-ng system boxbuild` locally and in a 9-job GitHub Actions matrix
+(`.github/workflows/build-images.yml`, one runner per flavor):
 
-### Booth Baseline Baked into Every Image
+| Flavor | Base OS | Desktop / Target | Root FS |
+| --- | --- | --- | --- |
+| `tumbleweed-gnome` | Tumbleweed | GNOME (GDM) | Mutable Btrfs |
+| `tumbleweed-kde` | Tumbleweed | KDE Plasma (SDDM) | Mutable Btrfs |
+| `tumbleweed-xfce` | Tumbleweed | XFCE (LightDM) | Mutable Btrfs |
+| `leap-gnome` | Leap 16.0 | GNOME (GDM) | Mutable Btrfs |
+| `leap-kde` | Leap 16.0 | KDE Plasma (SDDM) | Mutable Btrfs |
+| `slowroll-gnome` | Slowroll | GNOME (GDM) | Mutable Btrfs |
+| `slowroll-kde` | Slowroll | KDE Plasma (SDDM) | Mutable Btrfs |
+| `kalpa` | Kalpa (MicroOS base) | KDE Plasma (SDDM) + pre-installed Flatpaks | Transactional RO Btrfs |
+| `microos` | MicroOS | TTY1 (`multi-user.target`) | Transactional RO Btrfs |
 
-Because every launch boots on a fresh `snapshot=on` overlay, every built image
-goes through a one-time **bake step** (single write-through boot to complete
-first-boot setup, OEM resize, and welcome wizards, then shut down and marked
-immutable).
+Every profile produces a fixed-size 20 GiB sparse UEFI GPT `.qcow2` disk
+(`image="oem"` with `<oem-resize>false</oem-resize>`, so no first-boot OEM
+repartitioning occurs). Built images are kept sparse and uncompressed on the
+booth host for fast boot, and compressed with `zstd` only for CI artifacts and
+transfer.
 
-Required guest configuration:
-- Pre-created autologin `demo` user matching the booth keyboard layout and
-  locale.
-- GRUB timeout set to `0`.
-- Guest screen lock, idle suspend, and display blanking **disabled** (host
-  `swayidle` handles idle via the TV teaser without exposing a guest lock
-  screen).
-- Background update and maintenance timers disabled
-  (`transactional-update.timer`, PackageKit, GNOME Software auto-updates, KDE
-  Discover notifier, `btrfsmaintenance`, `snapper-timeline.timer`) so background
-  updates do not consume CPU or bloat the ephemeral overlay.
+### Build-Time Booth Baseline
+
+Applied deterministically in `images/booth.kiwi`, `images/root/`,
+`images/config.sh`, and `images/disk.sh`:
+
+- **Pre-created autologin `demo` user:** with password `demo`, passwordless
+  `sudo`, a polkit rule granting `demo` admin authorization and upstream
+  `openSUSE-repos-*` installed. Desktop autologin uses openSUSE's
+  `/etc/sysconfig/displaymanager` (`DISPLAYMANAGER_AUTOLOGIN`) plus the
+  installed DM service; MicroOS uses a `getty@tty1` drop-in.
+  `gnome-keyring-pam` and `pam_kwallet6` are omitted where optional so autologin
+  does not prompt to unlock a keyring.
+- **Booth-selectable locale & keyboard layout:** `glibc-locale` and
+  `xkeyboard-config` are installed in every image. `booth-locale.service` runs
+  early (`DefaultDependencies=no`, `After=local-fs.target`, before
+  `sysinit.target`, `systemd-vconsole-setup.service`, the display manager, or
+  `getty@tty1`), importing optional `booth.locale` and `booth.keymap` systemd
+  credentials from QEMU SMBIOS and applying them to `/etc/locale.conf`,
+  `/etc/vconsole.conf`, `/etc/X11/xorg.conf.d/00-keyboard.conf`, and the `demo`
+  desktop session config on the ephemeral overlay.
+- **GRUB timeout `0`**
+- **Welcome experience:** `jeos-firstboot` and `gnome-initial-setup` are omitted
+  and `systemd-firstboot.service` is masked. GUI welcome apps are left:
+  `opensuse-welcome`, `plasma6-welcome`, and `gnome-tour` so that the visitors
+  get the default openSUSE experience after installation
+- **No guest screen lock, idle suspend, or display blanking** systemd sleep
+  targets are masked; GNOME uses system dconf defaults; KDE/Kalpa disable
+  `kscreenlockerrc` autolock and mask `plasma-powerdevil.service`; XFCE
+  disables power-manager DPMS/blanking and the installed screensaver
+- **Timers, indexers & PackageKit:** all enabled `.timer` units and
+  `rebootmgr.service` are masked so stale `Persistent=true` timers and
+  automatic reboots never fire on visitor launches;
+  Baloo and GNOME LocalSearch/Tracker are disabled.
+  `packagekit.service` stays enabled so visitors can browse and install
+  software, while background auto-refresh, offline updates, and tray update
+  notifiers (GNOME Software autostart/dconf, Discover notifier,
+  `pk-update-icon`) are disabled.
+
+### Automated Headless Finalization & Smoke Test (`images/finalize.py`)
+
+Orchestrated by `images/build.py` after `kiwi-ng system boxbuild`, using the
+exact booth QEMU hardware profile, a hard host timeout, QMP socket, and serial
+log capture.
+
+Activation is gated solely on a temporary virtio-serial port named
+`booth.finalize` (`99-booth-finalize.rules` triggers `booth-finalize.service`
+via `SYSTEMD_WANTS`). At booth runtime that device is absent, so the unit does
+nothing then
+
+1. **Pass 1 (write-through finalization on a copy):** boots with user networking
+   and reboots enabled so SELinux relabeling and Kalpa's `kalpa-firstboot`
+   Flathub installation finish into the base disk. Before shutdown,
+   `booth-finalize.sh` deletes `~/.config/kwinoutputconfig.json` (avoiding a
+   persisted headless resolution), clears welcome-app "seen" markers so visitors
+   see them fresh, runs `fstrim -a`, writes JSON status to `booth.finalize`, and
+   powers off
+2. **Pass 2 (booth-mode smoke test):** boots the finalized disk with
+   `snapshot=on`, `unit=1,snapshot=on` OVMF vars, offline slirp (`restrict=on`),
+   and test SMBIOS `booth.locale`/`booth.keymap` credentials. Asserts zero QMP
+   `RESET` events, an active `demo` session, zero failed systemd units, and
+   applied locale/keymap; saves a QMP `screendump` and serial log on failure.
+3. **Compaction:** rewrites the finalized image with `qemu-img convert -O qcow2`
+   to drop trimmed blocks while staying uncompressed for fast booth launches.

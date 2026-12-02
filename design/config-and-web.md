@@ -11,6 +11,10 @@ define one flavor and the UI omits the flavor selector.
 idle_timeout_sec = 300
 teaser_image = "/etc/booth/teaser.png"
 
+[guest]
+locale = "en_US.UTF-8"
+keymap = "us"
+
 [[distro]]
 id = "tumbleweed"
 name = "Tumbleweed"

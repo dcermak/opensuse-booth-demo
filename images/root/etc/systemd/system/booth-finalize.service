@@ -1,0 +1,10 @@
+[Unit]
+Description=Booth image automated finalization and smoke-test probe
+After=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+ImportCredential=booth.finalize_mode
+ExecStart=/usr/local/libexec/booth-finalize.sh
+StandardOutput=journal+console
+StandardError=journal+console

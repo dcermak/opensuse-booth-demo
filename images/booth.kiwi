@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="utf-8"?>
+<image schemaversion="8.5" name="openSUSE-Booth" displayname="openSUSE Booth Demo">
+    <description type="system">
+        <author>openSUSE Booth Demo</author>
+        <contact>opensuse@opensuse.org</contact>
+        <specification>openSUSE booth demo VM images</specification>
+    </description>
+
+    <profiles>
+        <!-- Base OS profiles (own <preferences>, <repository>, and base OS packages) -->
+        <profile name="Tumbleweed" description="openSUSE Tumbleweed base" arch="x86_64"/>
+        <profile name="Slowroll" description="openSUSE Slowroll base" arch="x86_64"/>
+        <profile name="Leap" description="openSUSE Leap 16.0 base" arch="x86_64"/>
+        <profile name="MicroOSBase" description="openSUSE MicroOS transactional RO base" arch="x86_64"/>
+
+        <!-- UI / role profiles (packages only; no <preferences>/<type>) -->
+        <profile name="GNOME" description="GNOME desktop" arch="x86_64"/>
+        <profile name="KDE" description="KDE Plasma desktop" arch="x86_64"/>
+        <profile name="XFCE" description="XFCE desktop" arch="x86_64"/>
+        <profile name="KalpaUI" description="Kalpa KDE desktop" arch="x86_64"/>
+        <profile name="MicroOSCLI" description="MicroOS TTY-only host" arch="x86_64"/>
+
+        <!-- 9 concrete buildable booth flavors -->
+        <profile name="tumbleweed-gnome" description="openSUSE Tumbleweed GNOME" arch="x86_64">
+            <requires profile="Tumbleweed"/>
+            <requires profile="GNOME"/>
+        </profile>
+        <profile name="tumbleweed-kde" description="openSUSE Tumbleweed KDE Plasma" arch="x86_64">
+            <requires profile="Tumbleweed"/>
+            <requires profile="KDE"/>
+        </profile>
+        <profile name="tumbleweed-xfce" description="openSUSE Tumbleweed XFCE" arch="x86_64">
+            <requires profile="Tumbleweed"/>
+            <requires profile="XFCE"/>
+        </profile>
+        <profile name="leap-gnome" description="openSUSE Leap 16.0 GNOME" arch="x86_64">
+            <requires profile="Leap"/>
+            <requires profile="GNOME"/>
+        </profile>
+        <profile name="leap-kde" description="openSUSE Leap 16.0 KDE Plasma" arch="x86_64">
+            <requires profile="Leap"/>
+            <requires profile="KDE"/>
+        </profile>
+        <profile name="slowroll-gnome" description="openSUSE Slowroll GNOME" arch="x86_64">
+            <requires profile="Slowroll"/>
+            <requires profile="GNOME"/>
+        </profile>
+        <profile name="slowroll-kde" description="openSUSE Slowroll KDE Plasma" arch="x86_64">
+            <requires profile="Slowroll"/>
+            <requires profile="KDE"/>
+        </profile>
+        <profile name="kalpa" description="openSUSE Kalpa" arch="x86_64">
+            <requires profile="MicroOSBase"/>
+            <requires profile="KalpaUI"/>
+        </profile>
+        <profile name="microos" description="openSUSE MicroOS (TTY)" arch="x86_64">
+            <requires profile="MicroOSBase"/>
+            <requires profile="MicroOSCLI"/>
+        </profile>
+    </profiles>
+
+    <!-- Mutable Btrfs disk layout (Tumbleweed, Slowroll, Leap 16.0) -->
+    <preferences profiles="Tumbleweed,Slowroll,Leap">
+        <version>1.0.0</version>
+        <packagemanager>zypper</packagemanager>
+        <bootloader-theme>openSUSE</bootloader-theme>
+        <bootsplash-theme>bgrt</bootsplash-theme>
+        <rpm-excludedocs>true</rpm-excludedocs>
+        <locale>en_US</locale>
+        <keytable>us</keytable>
+        <timezone>UTC</timezone>
+        <type
+            image="oem"
+            format="qcow2"
+            filesystem="btrfs"
+            firmware="uefi"
+            initrd_system="dracut"
+            efipartsize="512"
+            devicepersistency="by-uuid"
+            btrfs_root_is_snapper_snapshot="true"
+            kernelcmdline="rw quiet systemd.show_status=1 splash=silent security=selinux selinux=1"
+        >
+            <bootloader name="grub2" timeout="0" timeout_style="hidden"/>
+            <systemdisk>
+                <volume name="home"/>
+                <volume name="tmp"/>
+                <volume name="opt"/>
+                <volume name="srv"/>
+                <volume name="boot/grub2/i386-pc"/>
+                <volume name="boot/grub2/x86_64-efi" mountpoint="boot/grub2/x86_64-efi"/>
+                <volume name="boot/writable"/>
+                <volume name="usr/local"/>
+                <volume name="var" copy_on_write="false"/>
+            </systemdisk>
+            <size unit="G">20</size>
+            <oemconfig>
+                <oem-resize>false</oem-resize>
+                <oem-multipath-scan>false</oem-multipath-scan>
+            </oemconfig>
+        </type>
+    </preferences>
+
+    <!-- Transactional read-only Btrfs disk layout (Kalpa, MicroOS) -->
+    <preferences profiles="MicroOSBase">
+        <version>1.0.0</version>
+        <packagemanager>zypper</packagemanager>
+        <bootloader-theme>openSUSE</bootloader-theme>
+        <bootsplash-theme>bgrt</bootsplash-theme>
+        <rpm-excludedocs>true</rpm-excludedocs>
+        <locale>en_US</locale>
+        <keytable>us</keytable>
+        <timezone>UTC</timezone>
+        <type
+            image="oem"
+            format="qcow2"
+            filesystem="btrfs"
+            firmware="uefi"
+            initrd_system="dracut"
+            efipartsize="512"
+            bootpartition="false"
+            devicepersistency="by-uuid"
+            btrfs_root_is_snapper_snapshot="true"
+            btrfs_root_is_readonly_snapshot="true"
+            kernelcmdline="quiet systemd.show_status=1 security=selinux selinux=1"
+        >
+            <bootloader name="grub2" timeout="0" timeout_style="hidden"/>
+            <systemdisk>
+                <volume name="home"/>
+                <volume name="root"/>
+                <volume name="opt"/>
+                <volume name="srv"/>
+                <volume name="boot/grub2/i386-pc"/>
+                <volume name="boot/grub2/x86_64-efi" mountpoint="boot/grub2/x86_64-efi"/>
+                <volume name="boot/writable"/>
+                <volume name="usr/local"/>
+                <volume name="var" copy_on_write="false"/>
+            </systemdisk>
+            <size unit="G">20</size>
+            <oemconfig>
+                <oem-resize>false</oem-resize>
+                <oem-multipath-scan>false</oem-multipath-scan>
+            </oemconfig>
+        </type>
+    </preferences>
+
+    <users>
+        <user groups="root" name="root" password="!" pwdformat="encrypted" home="/root"/>
+        <user groups="users,wheel" name="demo" realname="openSUSE Demo" password="demo" pwdformat="plain" home="/home/demo" shell="/bin/bash"/>
+    </users>
+
+    <!-- Repositories -->
+    <repository type="rpm-md" profiles="Tumbleweed,MicroOSBase" alias="tumbleweed-oss">
+        <source path="https://download.opensuse.org/tumbleweed/repo/oss/"/>
+    </repository>
+
+    <repository type="rpm-md" profiles="Slowroll" alias="slowroll-oss" priority="99">
+        <source path="https://download.opensuse.org/slowroll/repo/oss/"/>
+    </repository>
+    <repository type="rpm-md" profiles="Slowroll" alias="slowroll-update" priority="80">
+        <source path="https://download.opensuse.org/update/slowroll/repo/oss/"/>
+    </repository>
+
+    <repository type="rpm-md" profiles="Leap" alias="leap-16.0-oss">
+        <source path="https://download.opensuse.org/distribution/leap/16.0/repo/oss/"/>
+    </repository>
+
+    <!-- Bootstrap packages -->
+    <packages type="bootstrap">
+        <package name="filesystem"/>
+        <package name="glibc-locale"/>
+        <package name="ca-certificates-mozilla"/>
+    </packages>
+    <packages type="bootstrap" profiles="Tumbleweed,Slowroll">
+        <package name="openSUSE-release"/>
+    </packages>
+    <packages type="bootstrap" profiles="Leap">
+        <package name="Leap-release"/>
+    </packages>
+    <packages type="bootstrap" profiles="KalpaUI">
+        <package name="Kalpa-release"/>
+        <package name="Kalpa-release-appliance"/>
+    </packages>
+    <packages type="bootstrap" profiles="MicroOSCLI">
+        <package name="MicroOS-release"/>
+        <package name="MicroOS-release-appliance"/>
+    </packages>
+
+    <!-- Common packages for mutable desktop distros (Tumbleweed, Slowroll, Leap 16.0) -->
+    <packages type="image" patternType="plusRecommended" profiles="Tumbleweed,Slowroll,Leap">
+        <package name="patterns-base-base"/>
+        <package name="patterns-base-enhanced_base"/>
+        <package name="patterns-base-bootloader"/>
+        <package name="patterns-base-selinux"/>
+        <package name="selinux-policy-targeted"/>
+        <package name="patterns-desktop-multimedia"/>
+        <package name="patterns-office-office"/>
+
+        <package name="kernel-default"/>
+        <package name="kernel-firmware-all"/>
+        <package name="dracut"/>
+
+        <package name="grub2"/>
+        <package name="grub2-x86_64-efi"/>
+        <package name="grub2-branding-openSUSE"/>
+        <package name="grub2-snapper-plugin"/>
+        <package name="shim"/>
+
+        <package name="btrfsprogs"/>
+        <package name="snapper"/>
+        <package name="snapper-zypp-plugin"/>
+        <package name="rollback-helper"/>
+        <package name="dosfstools"/>
+        <package name="parted"/>
+
+        <package name="NetworkManager"/>
+        <package name="NetworkManager-branding-openSUSE"/>
+        <package name="chrony"/>
+        <package name="iproute2"/>
+        <package name="iputils"/>
+        <package name="curl"/>
+        <package name="sudo"/>
+        <package name="sudo-policy-wheel-auth-self"/>
+        <package name="polkit"/>
+        <package name="systemd"/>
+        <package name="timezone"/>
+        <package name="systemd-default-settings-branding-openSUSE"/>
+        <package name="openSUSE-build-key"/>
+        <package name="vim-small"/>
+        <package name="less"/>
+        <package name="tar"/>
+        <package name="rsync"/>
+        <package name="glibc-locale"/>
+        <package name="kbd"/>
+        <package name="xkeyboard-config"/>
+        <package name="opensuse-welcome-launcher"/>
+
+        <package name="plymouth"/>
+        <package name="plymouth-branding-openSUSE"/>
+        <package name="plymouth-theme-bgrt"/>
+        <package name="plymouth-dracut"/>
+
+        <!-- Omit blocking first-boot wizards, OEM resize, and autologin keyring prompts -->
+        <ignore name="jeos-firstboot"/>
+        <ignore name="gnome-initial-setup"/>
+        <ignore name="gnome-keyring-pam"/>
+        <ignore name="pam_kwallet6"/>
+        <ignore name="dracut-kiwi-oem-repart"/>
+        <ignore name="dracut-kiwi-oem-dump"/>
+        <ignore name="cloud-init"/>
+        <ignore name="wicked"/>
+    </packages>
+
+    <!-- Distro-specific repos & branding -->
+    <packages type="image" patternType="plusRecommended" profiles="Tumbleweed">
+        <package name="openSUSE-repos-Tumbleweed"/>
+        <package name="distribution-logos-openSUSE-Tumbleweed"/>
+    </packages>
+    <packages type="image" patternType="plusRecommended" profiles="Slowroll">
+        <package name="openSUSE-repos-Slowroll"/>
+        <package name="distribution-logos-openSUSE-Slowroll"/>
+    </packages>
+    <packages type="image" patternType="plusRecommended" profiles="Leap">
+        <package name="openSUSE-repos-Leap"/>
+        <package name="myrlyn"/>
+    </packages>
+
+    <!-- Desktop UI profiles -->
+    <packages type="image" patternType="plusRecommended" profiles="GNOME">
+        <package name="gdm"/>
+        <package name="gdm-systemd"/>
+        <package name="displaymanager-sysconfig"/>
+        <package name="dconf"/>
+        <package name="patterns-gnome-gnome"/>
+        <package name="gnome-tour"/>
+    </packages>
+    <packages type="image" patternType="plusRecommended" profiles="KDE">
+        <package name="sddm-qt6"/>
+        <package name="displaymanager-sysconfig"/>
+        <package name="patterns-kde-kde"/>
+        <package name="plasma6-welcome"/>
+    </packages>
+    <packages type="image" patternType="plusRecommended" profiles="XFCE">
+        <package name="lightdm"/>
+        <package name="displaymanager-sysconfig"/>
+        <package name="patterns-xfce-xfce"/>
+    </packages>
+
+    <!-- Transactional RO base packages (Kalpa + MicroOS) -->
+    <packages type="image" patternType="plusRecommended" profiles="MicroOSBase">
+        <package name="kernel-default"/>
+        <package name="kernel-firmware-all"/>
+        <package name="dracut"/>
+        <package name="dracut-transactional-update"/>
+        <package name="transactional-update"/>
+        <package name="transactional-update-zypp-config"/>
+        <package name="patterns-base-bootloader"/>
+        <package name="grub2"/>
+        <package name="grub2-x86_64-efi"/>
+        <package name="grub2-snapper-plugin"/>
+        <package name="shim"/>
+        <package name="btrfsprogs"/>
+        <package name="snapper"/>
+        <package name="dosfstools"/>
+        <package name="NetworkManager"/>
+        <package name="NetworkManager-branding-openSUSE"/>
+        <package name="chrony"/>
+        <package name="sudo"/>
+        <package name="polkit"/>
+        <package name="openSUSE-build-key"/>
+        <package name="openSUSE-repos-MicroOS"/>
+        <package name="glibc-locale"/>
+        <package name="kbd"/>
+        <package name="vim-small"/>
+        <package name="less"/>
+        <package name="selinux-policy-targeted"/>
+        <package name="selinux-tools"/>
+        <package name="selinux-autorelabel"/>
+
+        <ignore name="jeos-firstboot"/>
+        <ignore name="dracut-kiwi-oem-repart"/>
+        <ignore name="dracut-kiwi-oem-dump"/>
+        <ignore name="cloud-init"/>
+        <ignore name="wicked"/>
+    </packages>
+
+    <packages type="image" patternType="plusRecommended" profiles="MicroOSCLI">
+        <package name="patterns-microos-base"/>
+        <package name="patterns-microos-basesystem"/>
+        <package name="patterns-microos-defaults"/>
+        <package name="patterns-microos-selinux"/>
+        <package name="patterns-microos-base-zypper"/>
+        <package name="patterns-containers-runtime_podman"/>
+        <package name="systemd-presets-branding-MicroOS"/>
+        <package name="grub2-branding-openSUSE"/>
+        <package name="distribution-logos-openSUSE-MicroOS"/>
+    </packages>
+
+    <packages type="image" patternType="plusRecommended" profiles="KalpaUI">
+        <package name="patterns-kalpa-base"/>
+        <package name="plasma-branding-Kalpa"/>
+        <package name="systemd-presets-branding-Kalpa"/>
+        <package name="grub2-branding-kalpa"/>
+        <package name="distribution-logos-openSUSE-Kalpa"/>
+        <package name="sddm-qt6"/>
+        <package name="displaymanager-sysconfig"/>
+        <package name="xkeyboard-config"/>
+        <package name="flatpak"/>
+    </packages>
+</image>
