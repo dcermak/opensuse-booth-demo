@@ -1,6 +1,13 @@
 # Configuration, Web Interface & Testing
 
-## Configuration (`/etc/booth/distros.toml`)
+## Configuration (`distros.toml`)
+
+Default configuration and static assets (`distros.toml`, `teaser.png`,
+`icons/`, `screenshots/`) are bundled into the container under
+`/usr/share/booth/config/`. When `--config` / `BOOTH_CONFIG` is omitted, the
+backend loads `/etc/booth/distros.toml` if present and otherwise falls back to
+`/usr/share/booth/config/distros.toml`. Relative asset paths resolve against the
+directory containing the loaded `distros.toml`.
 
 One uniform schema: every `[[distro]]` entry contains one or more
 `[[distro.flavor]]` entries. Distributions with a single flavor (e.g. Kalpa)
@@ -8,23 +15,28 @@ define one flavor and the UI omits the flavor selector.
 
 ```toml
 [display]
-teaser_image = "/etc/booth/teaser.png"
+teaser_image = "teaser.png"
 
 [guest]
 locale = "en_US.UTF-8"
 keymap = "us"
 
+[vm]
+ram_mb = 4096 # optional, default 4096
+cpus = 4      # optional, default 4
+gl = false    # optional, default false (true enables virtio-vga-gl + GTK gl=on)
+
 [[distro]]
 id = "tumbleweed"
 name = "Tumbleweed"
 subtitle = "The rolling release with the latest software."
-icon = "/etc/booth/icons/tumbleweed.svg" # official icon from openSUSE/distribution-logos
+icon = "icons/tumbleweed.svg"
 
   [[distro.flavor]]
   id = "tumbleweed-gnome"
   name = "GNOME"
   image = "/var/lib/booth/images/tumbleweed-gnome.qcow2"
-  screenshot = "/etc/booth/screenshots/tumbleweed-gnome.png"
+  screenshot = "screenshots/tumbleweed-gnome.png"
   bullets = [
     "Always up to date",
     "Broad, modern software selection",
@@ -32,7 +44,9 @@ icon = "/etc/booth/icons/tumbleweed.svg" # official icon from openSUSE/distribut
   ]
 ```
 
-Startup validates all entries strictly and fails fast if any referenced image, icon, screenshot, or teaser file is missing or any flavor `id` is duplicated.
+Startup validates all entries in the active `distros.toml` strictly and fails if
+any referenced `.qcow2` image, icon, screenshot, or teaser file is missing or
+any flavor `id` is duplicated.
 
 ## HTTP Server & API
 

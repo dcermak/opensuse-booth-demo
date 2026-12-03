@@ -13,9 +13,12 @@ inside a single Podman Quadlet container (`booth.container`)
 - **Single container contents:** `sway`, `swaybg`, `MozillaFirefox`,
   `qemu-x86`, `qemu-hw-display-virtio-gpu`, `qemu-hw-display-virtio-gpu-pci`,
   `qemu-hw-display-virtio-vga`, `qemu-ui-gtk`, `qemu-ui-opengl`, `libseat1`,
-  `Mesa-dri`, `xkeyboard-config`, the Python backend (`jinja2` + stdlib), and
-  the status images under `/usr/share/booth/` (`tv-not-connected.png`,
-  `prompt-1.png`, `prompt-2.png`, `prompt-mouse.png`).
+  `Mesa-dri`, `xkeyboard-config`, `zstd`, the Python backend (`jinja2` +
+  stdlib), the status images under `/usr/share/booth/`
+  (`tv-not-connected.png`, `prompt-1.png`, `prompt-2.png`,
+  `prompt-mouse.png`), and the default configuration and assets under
+  `/usr/share/booth/config/` (`distros.toml`, `teaser.png`, `icons/`,
+  `screenshots/`).
 
 Running Sway, Firefox, QEMU, and the Python supervisor in one container avoids
 host libvirt setup, cross-container IPC/socket permission mismatches, and
@@ -68,6 +71,7 @@ Known limitations:
   disable HDMI-CEC, and keep a fixed HDMI input, because each of these can drop
   the output and restart the container
 - **Quadlet flags:**
+  - `Image=ghcr.io/dcermak/opensuse-booth-demo:latest` with `AutoUpdate=registry`
   - `Restart=always` and `RestartSec=3` in `[Service]`, `StartLimitIntervalSec=0`
     in `[Unit]`; otherwise a flapping TV exhausts systemd's default start limit
     (5 starts in 10 s) and stops the booth permanently
@@ -81,7 +85,8 @@ Known limitations:
     network namespaces).
   - Mounts: `/dev/dri`, `/dev/kvm`, `/dev/input:ro`, `/run/udev:ro`,
     `/sys/class/drm:ro`, `/run/seatd.sock`, `/var/lib/booth/images:ro`,
-    `/var/lib/booth/state` (read-write, saved hardware choice), `/etc/booth:ro`.
+    `/var/lib/booth/state` (read-write, saved hardware choice),
+    `/etc/booth:ro` (for optional host overrides)
   - `TMPDIR=/var/tmp` must reside on disk (never `tmpfs`) because QEMU stores
     `snapshot=on` overlays there.
   - `GLYCIN_DISABLE_SANDBOX=i-know-the-risks` in the container environment

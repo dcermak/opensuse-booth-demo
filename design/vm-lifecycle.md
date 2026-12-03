@@ -5,19 +5,18 @@
 VMs are launched directly by the Python backend via `qemu-system-x86_64`
 
 - **Display:** native QEMU GTK backend (`-display
-  gtk,full-screen=on,show-menubar=off,show-tabs=off`). Plain
-  `gtk_window_fullscreen()` obeys Sway's `assign [app_id="^qemu"] workspace vm`
-  without spawning windows on the touchscreen. Visitors cannot close the
-  window (no title bars, no closing keybindings), and QEMU's own
-  hotkeys are blocked in Sway (see `display-and-input.md`). Optional `gl=on`
-  with `virtio-vga-gl` if hardware verification shows 2D `virtio-gpu-pci` is
-  sluggish
+  gtk,full-screen=on,show-menubar=off,show-tabs=off`, plus `,gl=on` when
+  `[vm].gl = true`). Plain `gtk_window_fullscreen()` obeys Sway's `assign
+  [app_id="^qemu"] workspace vm` without spawning windows on the touchscreen.
+  Visitors cannot close the window (no title bars, no closing keybindings), and
+  QEMU's own hotkeys are blocked in Sway
 
 - **Hardware profile (sized for 16 GB host worst case):**
   - `-machine q35`, `-accel kvm`, `-cpu host` (falls back to `-accel tcg -cpu max` in non-KVM CI).
-  - Default `4096 MiB` RAM, `4` vCPUs
+  - Configurable via `[vm]` in `distros.toml`: default `4096 MiB` RAM (`ram_mb`),
+    `4` vCPUs (`cpus`), and `gl = false`
   - `-nodefaults -monitor none -serial none -audio none`
-  - `-device virtio-gpu-pci` (or `virtio-vga-gl`) and `-device
+  - `-device virtio-gpu-pci` (or `virtio-vga-gl` when `gl = true`) and `-device
     virtio-tablet-pci` (absolute pointer)
   - `-netdev user,id=net0 -device virtio-net-pci,netdev=net0` (user-mode slirp
     networking; zero host bridge/NAT/firewall setup)
@@ -80,8 +79,10 @@ using `kiwi-ng system boxbuild` locally and in a 9-job GitHub Actions matrix:
 Every profile produces a fixed-size 20 GiB sparse UEFI GPT `.qcow2` disk
 (`image="oem"` with `<oem-resize>false</oem-resize>`, so no first-boot OEM
 repartitioning occurs). Built images are kept sparse and uncompressed on the
-booth host for fast boot, and compressed with `zstd` only for CI artifacts and
-transfer.
+booth host for fast boot, compressed with `zstd`, and published to GHCR as
+`ghcr.io/dcermak/opensuse-booth-demo/images/<flavor>:latest` OCI artifacts
+(overwriting the previous `:latest` tag and pruning untagged versions). Hosts
+pull and extract them via `podman artifact` and sparse `zstd` decompression.
 
 ### Build-Time Booth Baseline
 
