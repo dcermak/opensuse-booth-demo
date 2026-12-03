@@ -2,7 +2,7 @@
 
 Single KIWI 11 description (`booth.kiwi`) producing all 9 booth flavors via
 `kiwi-ng system boxbuild`, followed by an automated two-pass headless QEMU
-finalization and booth-mode smoke test (`finalize.py`).
+finalization and booth-mode smoke test (`booth-finalize` from `booth.finalize`).
 
 ## Flavors
 
@@ -12,15 +12,16 @@ finalization and booth-mode smoke test (`finalize.py`).
 ## Local Usage
 
 ```bash
-python3 ./build.py --flavor microos
-python3 ./build.py --flavor tumbleweed-gnome
-python3 ./build.py --flavor kalpa
+pip install --no-deps -e .
+python3 ./images/build.py --flavor microos
+python3 ./images/build.py --flavor tumbleweed-gnome
+python3 ./images/build.py --flavor kalpa
 
 # Build all 9 flavors
-python3 ./build.py --all
+python3 ./images/build.py --all
 
 # Re-run finalization + smoke test on an existing raw KIWI image without rebuilding
-python3 ./build.py --flavor tumbleweed-gnome --finalize-only build/images/raw/tumbleweed-gnome/*.qcow2
+python3 ./images/build.py --flavor tumbleweed-gnome --finalize-only build/images/raw/tumbleweed-gnome/*.qcow2
 ```
 
 Finalized sparse uncompressed images are written to

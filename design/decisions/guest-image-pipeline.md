@@ -36,8 +36,8 @@ booth VM images
   - *Manual write-through boot per image:* unmaintainable across 9 flavors and
     repeated rebuilds.
 - **Decision:** Gate `booth-finalize.service` on a udev rule matching a temporary
-  virtio-serial port (`booth.finalize`). `images/finalize.py` runs two automated
-  headless QEMU passes:
+  virtio-serial port (`booth.finalize`). `booth-finalize` (`src/booth/finalize.py`)
+  runs two automated headless QEMU passes:
   1. **Pass 1 (write-through on a copy):** network enabled, reboots allowed so
      SELinux relabeling and Kalpa's `kalpa-firstboot` Flathub installation
      finish into the base disk; removes persisted KDE geometry

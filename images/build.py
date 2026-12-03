@@ -88,7 +88,8 @@ def run_finalize(
 ) -> None:
     cmd = [
         sys.executable,
-        str(IMAGES_DIR / "finalize.py"),
+        "-m",
+        "booth.finalize",
         str(raw_qcow2),
         str(final_qcow2),
         "--log-dir",

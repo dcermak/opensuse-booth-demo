@@ -129,7 +129,7 @@ Applied deterministically in `images/booth.kiwi`, `images/root/`,
   notifiers (GNOME Software autostart/dconf, Discover notifier,
   `pk-update-icon`) are disabled.
 
-### Automated Headless Finalization & Smoke Test (`images/finalize.py`)
+### Automated Headless Finalization & Smoke Test (`booth-finalize`)
 
 Orchestrated by `images/build.py` after `kiwi-ng system boxbuild`, using the
 exact booth QEMU hardware profile, a hard host timeout, QMP socket, and serial

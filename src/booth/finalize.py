@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Two-step headless QEMU build and booth-mode smoke test for KIWI guest images.
 
 Raw KIWI images still have first-boot work left (SELinux relabeling, Kalpa's
@@ -27,9 +26,9 @@ port is missing in the actual demo.
 
 """
 
+from __future__ import annotations
+
 import argparse
-import fnmatch
-import glob
 import json
 import os
 import socket
@@ -42,18 +41,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from booth.firmware import find_ovmf_firmware
+
 TEST_LOCALE = "de_DE.UTF-8"
 TEST_KEYMAP = "de"
-
-
-@dataclass(frozen=True)
-class OvmfFirmware:
-    """Resolved split UEFI flash pair for QEMU `-drive if=pflash`."""
-
-    code_path: Path
-    code_format: str
-    vars_path: Path
-    vars_format: str
 
 
 @dataclass(frozen=True)
@@ -74,7 +65,7 @@ class GuestProbeReport:
     uptime_sec: float
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "GuestProbeReport":
+    def from_dict(cls, data: dict[str, Any]) -> GuestProbeReport:
         return cls(
             mode=str(data["mode"]),
             ok=bool(data["ok"]),
@@ -96,59 +87,6 @@ class QemuPassResult:
     exit_code: int
     timed_out: bool
     resets: int
-
-
-def find_ovmf_firmware() -> OvmfFirmware:
-    """Discover split non-SMM, non-Secure-Boot x86_64 OVMF firmware.
-
-    OVMF file paths and image formats (`raw` vs `qcow2`) differ across
-    openSUSE, Fedora, and Ubuntu CI runners. Reading QEMU's standard firmware
-    descriptors under `/usr/share/qemu/firmware/*.json` avoids hardcoding
-    distro-specific paths while matching the booth container's discovery logic.
-    """
-    for path in sorted(glob.glob("/usr/share/qemu/firmware/*.json")):
-        with open(path, encoding="utf-8") as fh:
-            desc = json.load(fh)
-        mapping = desc.get("mapping", {})
-        feats = set(desc.get("features", []))
-        targets = desc.get("targets", [])
-
-        # Require split pflash (per QEMU's firmware schema, an omitted
-        # mapping.mode defaults to "split") so firmware code can be mounted
-        # readonly=on (unit=0) and NVRAM vars opened snapshot=on (unit=1).
-        # Skip SMM and Secure Boot builds to match the booth's plain q35 config.
-        is_split_flash = (
-            mapping.get("device") == "flash"
-            and mapping.get("mode", "split") == "split"
-            and "executable" in mapping
-            and "nvram-template" in mapping
-        )
-        is_plain_uefi = "requires-smm" not in feats and "secure-boot" not in feats
-        matches_q35 = any(
-            t.get("architecture") == "x86_64"
-            and any(fnmatch.fnmatch("pc-q35-9.0", pat) for pat in t.get("machines", []))
-            for t in targets
-        )
-        if not (is_split_flash and is_plain_uefi and matches_q35):
-            continue
-
-        # executable -> read-only firmware code (pflash unit=0)
-        # nvram-template -> NVRAM vars template opened with snapshot=on (pflash unit=1)
-        exe = mapping["executable"]
-        nv = mapping["nvram-template"]
-        code_path = Path(exe["filename"])
-        vars_path = Path(nv["filename"])
-        if code_path.exists() and vars_path.exists():
-            return OvmfFirmware(
-                code_path=code_path,
-                code_format=str(exe["format"]),
-                vars_path=vars_path,
-                vars_format=str(nv["format"]),
-            )
-
-    raise RuntimeError(
-        "No suitable split non-SMM x86_64 OVMF firmware descriptor found"
-    )
 
 
 class QmpMonitor:
@@ -214,7 +152,7 @@ class QmpMonitor:
                         if msg.get("event") == "RESET":
                             with self._lock:
                                 self.resets += 1
-                except socket.timeout:
+                except TimeoutError:
                     continue
         except OSError:
             pass
@@ -415,8 +353,8 @@ def compact_qcow2(src: Path, dst: Path) -> None:
     tmp_dst.replace(dst)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="booth-finalize", description=__doc__)
     parser.add_argument("input_qcow2", type=Path, help="Raw KIWI-built .qcow2 disk")
     parser.add_argument(
         "output_qcow2", type=Path, help="Finalized & compacted .qcow2 path"
@@ -446,7 +384,7 @@ def main() -> int:
         action="store_true",
         help="Fail if Kalpa finalization finishes with 0 installed Flatpak apps",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if not args.input_qcow2.is_file():
         print(f"ERROR: Missing input image: {args.input_qcow2}", file=sys.stderr)
@@ -455,7 +393,7 @@ def main() -> int:
     args.output_qcow2.parent.mkdir(parents=True, exist_ok=True)
     args.log_dir.mkdir(parents=True, exist_ok=True)
 
-    # Pass 1: Write-through finalization on a working copy so failures never destroy the raw KIWI image
+    # Pass 1: Write-through finalization on a copy so failures keep the raw image
     with tempfile.TemporaryDirectory(
         prefix="booth-finalize-work-", dir=str(args.output_qcow2.parent)
     ) as work_dir:
@@ -464,7 +402,8 @@ def main() -> int:
         copy_sparse(args.input_qcow2, work_disk)
 
         print(
-            f"[finalize] Pass 1 (write-through finalization, timeout={args.finalize_timeout}s)..."
+            "[finalize] Pass 1 (write-through finalization, "
+            f"timeout={args.finalize_timeout}s)..."
         )
         finalize = run_qemu_pass(
             disk=work_disk,
@@ -502,9 +441,10 @@ def main() -> int:
         print(f"[finalize] Compacting finalized image -> {args.output_qcow2}")
         compact_qcow2(work_disk, args.output_qcow2)
 
-    # Pass 2: Booth-mode smoke test (snapshot=on, offline slirp, test SMBIOS locale/keymap)
+    # Pass 2: Booth-mode smoke test (snapshot=on, offline, test SMBIOS locale/keymap)
     print(
-        f"[finalize] Pass 2 (booth-mode snapshot=on smoke test, timeout={args.smoke_timeout}s)..."
+        "[finalize] Pass 2 (booth-mode snapshot=on smoke test, "
+        f"timeout={args.smoke_timeout}s)..."
     )
     smoke = run_qemu_pass(
         disk=args.output_qcow2,
