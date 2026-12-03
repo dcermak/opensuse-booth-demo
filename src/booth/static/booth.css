@@ -196,7 +196,7 @@ html, body {
   font-weight: 600;
   cursor: pointer;
   text-align: left;
-  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
 }
 
 .distro-btn:active {
@@ -217,10 +217,20 @@ html, body {
 }
 
 .distro-icon {
+  display: inline-block;
   width: 40px;
   height: 40px;
-  object-fit: contain;
   flex-shrink: 0;
+  background-color: currentColor;
+  mask-image: var(--distro-icon);
+  mask-mode: alpha;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-image: var(--distro-icon);
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
 }
 
 /* Detail & preview */

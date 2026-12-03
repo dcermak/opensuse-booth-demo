@@ -35,7 +35,7 @@
           aria-pressed="{{ 'true' if loop.first else 'false' }}"
         >
           <span class="distro-btn-left">
-            <img src="{{ distro.icon_url }}" alt="" class="distro-icon" aria-hidden="true">
+            <span class="distro-icon" style="--distro-icon: url('{{ distro.icon_url }}')" aria-hidden="true"></span>
             <span class="distro-btn-name">{{ distro.name }}</span>
           </span>
           <span class="icon icon-chevron" aria-hidden="true"></span>
