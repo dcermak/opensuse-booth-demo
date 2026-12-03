@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>openSUSE Booth Demo</title>
+  <link rel="stylesheet" href="/static/booth.css">
+</head>
+<body>
+  <div class="booth-shell">
+    <header class="booth-header">
+      <div class="header-brand">
+        <img src="/static/icons/opensuse-logo.svg" alt="openSUSE" class="brand-logo">
+        <h1 class="header-title">Pick your openSUSE Distribution</h1>
+      </div>
+      <div class="header-status">
+        <div class="status-pill" id="active-status" role="status" aria-live="polite">
+          <span class="icon icon-monitor" aria-hidden="true"></span>
+          <span id="active-status-text">Ready — pick a distribution to launch</span>
+        </div>
+        <button type="button" id="reset-btn" class="btn btn-reset" disabled>
+          <span class="icon icon-refresh" aria-hidden="true"></span>
+          <span>Reset VM</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="booth-main">
+      <nav class="distro-nav" aria-label="openSUSE Distributions">
+        {% for distro in distros %}
+        <button
+          type="button"
+          class="distro-btn{% if loop.first %} is-selected{% endif %}"
+          data-distro-id="{{ distro.id }}"
+          aria-pressed="{{ 'true' if loop.first else 'false' }}"
+        >
+          <span class="distro-btn-left">
+            <img src="{{ distro.icon_url }}" alt="" class="distro-icon" aria-hidden="true">
+            <span class="distro-btn-name">{{ distro.name }}</span>
+          </span>
+          <span class="icon icon-chevron" aria-hidden="true"></span>
+        </button>
+        {% endfor %}
+      </nav>
+
+      {% set first_distro = distros[0] %}
+      {% set first_flavor = first_distro.flavors[0] %}
+      <section class="distro-detail" aria-live="polite">
+        <div class="detail-copy">
+          <div class="detail-heading">
+            <h2 id="distro-title" class="distro-title">{{ first_distro.name }}</h2>
+            <p id="distro-subtitle" class="distro-subtitle">{{ first_distro.subtitle }}</p>
+          </div>
+
+          <div
+            id="flavor-selector"
+            class="flavor-selector{% if first_distro.flavors|length <= 1 %} is-hidden{% endif %}"
+            role="group"
+            aria-label="Desktop Environment"
+          >
+            {% for flavor in first_distro.flavors %}
+            <button
+              type="button"
+              class="flavor-btn{% if loop.first %} is-selected{% endif %}"
+              data-flavor-id="{{ flavor.id }}"
+              aria-pressed="{{ 'true' if loop.first else 'false' }}"
+            >{{ flavor.name }}</button>
+            {% endfor %}
+          </div>
+
+          <ul id="flavor-bullets" class="bullet-list">
+            {% for bullet in first_flavor.bullets %}
+            <li class="bullet-item">
+              <span class="icon icon-check" aria-hidden="true"></span>
+              <span>{{ bullet }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+
+          <div class="detail-actions">
+            <button type="button" id="launch-btn" class="btn btn-primary">
+              <span class="icon icon-play" aria-hidden="true"></span>
+              <span id="launch-btn-label">Launch on main screen</span>
+            </button>
+            <p id="action-feedback" class="action-feedback" role="alert" hidden></p>
+          </div>
+        </div>
+
+        <div class="detail-preview">
+          <figure class="preview-card">
+            <img
+              id="flavor-screenshot"
+              src="{{ first_flavor.screenshot_url }}"
+              alt="{{ first_flavor.display_name }} preview"
+              class="preview-image"
+            >
+          </figure>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="confirm-dialog" class="confirm-dialog">
+    <div class="confirm-content">
+      <h2 id="confirm-title" class="confirm-title">Switch running VM?</h2>
+      <p id="confirm-message" class="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="button" id="confirm-cancel" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="confirm-ok" class="btn btn-primary">Continue</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script id="booth-data" type="application/json">{{ distros | tojson }}</script>
+  <script src="/static/booth.js"></script>
+</body>
+</html>

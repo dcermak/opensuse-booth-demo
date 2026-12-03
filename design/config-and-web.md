@@ -4,7 +4,7 @@
 
 Default configuration and static assets (`distros.toml`, `teaser.png`,
 `icons/`, `screenshots/`) are bundled into the container under
-`/usr/share/booth/config/`. When `--config` / `BOOTH_CONFIG` is omitted, the
+`/usr/share/booth/config/`. When `--config` is omitted, the
 backend loads `/etc/booth/distros.toml` if present and otherwise falls back to
 `/usr/share/booth/config/distros.toml`. Relative asset paths resolve against the
 directory containing the loaded `distros.toml`.
