@@ -1,13 +1,13 @@
 #!/bin/bash
 # Capture live Sway inputs, outputs, tree, and DRM EDID dimensions from a running
-# booth-verify container for use as real integration-test fixtures.
+# booth container for hardware debugging and regression tests.
 set -euo pipefail
 
-ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
-OUT_DIR="$ROOT/scripts/verify/fixtures"
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+OUT_DIR="${1:-$ROOT/tests/fixtures/hardware}"
 mkdir -p "$OUT_DIR"
 
-CONTAINER="${CONTAINER_NAME:-booth-verify}"
+CONTAINER="${CONTAINER_NAME:-booth}"
 SWAYSOCK_IN_CONTAINER="/tmp/booth-runtime/sway-ipc.sock"
 
 podman exec -e SWAYSOCK="$SWAYSOCK_IN_CONTAINER" "$CONTAINER" \
