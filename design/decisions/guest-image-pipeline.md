@@ -97,3 +97,34 @@ booth VM images
 - **Why:** `zlib`-compressed `qcow2` (`qemu-img -c`) decompresses on
   every boot read and slows time-to-desktop; booth hardware easily accommodates
   ~50–80 GiB for 9 uncompressed sparse images.
+
+## 6. VM-Targeted Initrd & Boot Service Trimming
+
+- **Decision:**
+  - Omit `kernel-firmware-all`, `plymouth`, and `plymouth-dracut` (and
+    `splash=silent`) across all 9 flavors, and ship
+    `/etc/dracut.conf.d/99-booth.conf` omitting unused bare-metal,
+    network-root, and storage-stack dracut modules while preserving Btrfs, QEMU
+    virtio, SELinux, and MicroOS transactional/health-checker modules.
+  - Pre-run `update-desktop-database` and `suse-update-mime-defaults` at build
+    time, and mask `update-desktop-database.service`,
+    `appstream-sync-cache.service`, `NetworkManager-wait-online.service`, and
+    unneeded hardware/network daemons (`firewalld`, `ModemManager`,
+    `bluetooth`, `cups`, `avahi-daemon`, `auditd`, `audit-rules`, `lvm2`,
+    `blk-availability`, `mcelog`, `smartd`, `irqbalance`,
+    `switcheroo-control`).
+    Keep KDE's `ksplash` and GNOME user session units intact.
+
+**TODO**: maybe we will want to re-enable some of these later on, if desktops prove
+to have missing functionality
+
+- **Why:**
+  - Because KIWI invokes `dracut --no-hostonly`, including `kernel-firmware-all`
+    and `drm`/`plymouth` bloats `/boot/initrd` to ~259 MiB (mostly bare-metal
+    GPU/NIC firmware) that GRUB2 must read via UEFI BlockIo on every launch,
+    and `plymouth-quit-wait` blocks `graphical.target` until the desktop shell
+    registers.
+  - Guests run exclusively on QEMU virtio devices behind slirp NAT on ephemeral
+    `snapshot=on` overlays, so per-boot cache rebuilds and bare-metal daemons
+    burn CPU and critical-chain wall time on every visitor launch without
+    providing booth-relevant functionality

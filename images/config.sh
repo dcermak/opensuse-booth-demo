@@ -156,9 +156,30 @@ ExecStart=-/sbin/agetty -o '-p -f -- \\u' --noclear --autologin demo %I $TERM
 EOF
 fi
 
+# Pre-build desktop/MIME caches once so update-desktop-database.service can stay masked
+if [ -x /usr/bin/update-desktop-database ]; then
+    /usr/bin/update-desktop-database --quiet /usr/share/applications || true
+fi
+if [ -x /usr/bin/suse-update-mime-defaults ]; then
+    /usr/bin/suse-update-mime-defaults || true
+fi
+
 # Prevent guest suspend/hibernate, scheduled reboots, interactive firstboot prompts, and offline PackageKit updates
 for unit in sleep.target suspend.target hibernate.target hybrid-sleep.target \
             rebootmgr.service systemd-firstboot.service packagekit-offline-update.service; do
+    ln -sf /dev/null "/etc/systemd/system/$unit"
+done
+
+# Mask per-boot cache rebuilders and bare-metal / unused daemons to speed up ephemeral cold boots
+for unit in appstream-sync-cache.service update-desktop-database.service \
+            NetworkManager-wait-online.service firewalld.service \
+            ModemManager.service bluetooth.service \
+            cups.service cups.path cups.socket \
+            avahi-daemon.service avahi-daemon.socket \
+            auditd.service audit-rules.service \
+            lvm2-monitor.service lvm2-lvmpolld.socket blk-availability.service \
+            mcelog.service smartd.service smartd_generate_opts.path \
+            irqbalance.service switcheroo-control.service; do
     ln -sf /dev/null "/etc/systemd/system/$unit"
 done
 

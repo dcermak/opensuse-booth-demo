@@ -110,7 +110,27 @@ Applied deterministically in `images/booth.kiwi`, `images/root/`,
   `/etc/vconsole.conf`, `/etc/X11/xorg.conf.d/00-keyboard.conf`, and the `demo`
   desktop session config on the ephemeral overlay.
 
-- **GRUB timeout `0`**
+- **Fast cold boot (GRUB timeout `0`, VM-targeted initrd & trimmed services):**
+  - `kernel-firmware-all`, `plymouth`, and `plymouth-dracut` are omitted (with
+    no `splash=silent` kernel parameter); QEMU virtio devices need no firmware
+    blobs and omitting Plymouth avoids `plymouth-quit-wait` delaying
+    `graphical.target`.
+  - `/etc/dracut.conf.d/99-booth.conf` omits bare-metal, network-boot, and
+    unused storage-stack dracut modules (`drm`, `plymouth`, `network*`, `cifs`,
+    `nfs`, `fcoe*`, `lvm`, `dm*`, `mdraid`, `multipath`, `crypt*`, `fido2`,
+    `pkcs11`, `tpm2-tss`, `ostree`, `resume`, `nvdimm`, `lunmask`, `qemu-net`,
+    `virtfs`, `virtiofs`, `biosdevname`) while keeping Btrfs, QEMU virtio,
+    SELinux, and MicroOS transactional/health-checker modules.
+  - `update-desktop-database` and `suse-update-mime-defaults` run once at build
+    time; per-boot cache rebuilders and unneeded bare-metal/network daemons
+    (`update-desktop-database.service`, `appstream-sync-cache.service`,
+    `NetworkManager-wait-online.service`, `firewalld.service`,
+    `ModemManager.service`, `bluetooth.service`, `cups.{service,path,socket}`,
+    `avahi-daemon.{service,socket}`, `auditd.service`, `audit-rules.service`,
+    `lvm2-monitor.service`, `lvm2-lvmpolld.socket`, `blk-availability.service`,
+    `mcelog.service`, `smartd.service`, `smartd_generate_opts.path`,
+    `irqbalance.service`, `switcheroo-control.service`) are masked. KDE's
+    `ksplash` stays enabled.
 
 - **Welcome experience:** `jeos-firstboot` and `gnome-initial-setup` are omitted
   and `systemd-firstboot.service` is masked. GUI welcome apps are left:

@@ -64,7 +64,6 @@
         <version>1.0.0</version>
         <packagemanager>zypper</packagemanager>
         <bootloader-theme>openSUSE</bootloader-theme>
-        <bootsplash-theme>bgrt</bootsplash-theme>
         <rpm-excludedocs>true</rpm-excludedocs>
         <locale>en_US</locale>
         <keytable>us</keytable>
@@ -78,7 +77,7 @@
             efipartsize="512"
             devicepersistency="by-uuid"
             btrfs_root_is_snapper_snapshot="true"
-            kernelcmdline="rw quiet systemd.show_status=1 splash=silent security=selinux selinux=1"
+            kernelcmdline="rw quiet systemd.show_status=1 security=selinux selinux=1"
         >
             <bootloader name="grub2" timeout="0" timeout_style="hidden"/>
             <systemdisk>
@@ -105,7 +104,6 @@
         <version>1.0.0</version>
         <packagemanager>zypper</packagemanager>
         <bootloader-theme>openSUSE</bootloader-theme>
-        <bootsplash-theme>bgrt</bootsplash-theme>
         <rpm-excludedocs>true</rpm-excludedocs>
         <locale>en_US</locale>
         <keytable>us</keytable>
@@ -196,7 +194,6 @@
         <package name="patterns-office-office"/>
 
         <package name="kernel-default"/>
-        <package name="kernel-firmware-all"/>
         <package name="dracut"/>
 
         <package name="grub2"/>
@@ -234,12 +231,7 @@
         <package name="xkeyboard-config"/>
         <package name="opensuse-welcome-launcher"/>
 
-        <package name="plymouth"/>
-        <package name="plymouth-branding-openSUSE"/>
-        <package name="plymouth-theme-bgrt"/>
-        <package name="plymouth-dracut"/>
-
-        <!-- Omit blocking first-boot wizards, OEM resize, and autologin keyring prompts -->
+        <!-- Omit blocking first-boot wizards, OEM resize, autologin keyring prompts, bare-metal firmware, and Plymouth -->
         <ignore name="jeos-firstboot"/>
         <ignore name="gnome-initial-setup"/>
         <ignore name="gnome-keyring-pam"/>
@@ -248,6 +240,9 @@
         <ignore name="dracut-kiwi-oem-dump"/>
         <ignore name="cloud-init"/>
         <ignore name="wicked"/>
+        <ignore name="kernel-firmware-all"/>
+        <ignore name="plymouth"/>
+        <ignore name="plymouth-dracut"/>
     </packages>
 
     <!-- Distro-specific repos & branding -->
@@ -288,7 +283,6 @@
     <!-- Transactional RO base packages (Kalpa + MicroOS) -->
     <packages type="image" patternType="plusRecommended" profiles="MicroOSBase">
         <package name="kernel-default"/>
-        <package name="kernel-firmware-all"/>
         <package name="dracut"/>
         <package name="dracut-transactional-update"/>
         <package name="transactional-update"/>
@@ -321,6 +315,9 @@
         <ignore name="dracut-kiwi-oem-dump"/>
         <ignore name="cloud-init"/>
         <ignore name="wicked"/>
+        <ignore name="kernel-firmware-all"/>
+        <ignore name="plymouth"/>
+        <ignore name="plymouth-dracut"/>
     </packages>
 
     <packages type="image" patternType="plusRecommended" profiles="MicroOSCLI">
