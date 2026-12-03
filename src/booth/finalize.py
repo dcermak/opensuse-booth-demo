@@ -102,7 +102,7 @@ class QmpMonitor:
     This monitor connects to QEMU's QMP Unix socket in a daemon thread,
     completes the `qmp_capabilities` handshake, counts asynchronous `RESET`
     events so Pass 2 can assert zero resets, and exposes `screendump()` to save
-    the `virtio-gpu-pci` framebuffer as a `.ppm` image on timeout or smoke-test
+    the `virtio-vga` framebuffer as a `.ppm` image on timeout or smoke-test
     completion.
 
     """
@@ -219,7 +219,7 @@ def run_qemu_pass(
     """Boot a guest image headlessly under the booth hardware profile and
     collect results.
 
-    Mirrors the booth QEMU hardware setup (`q35`, `virtio-gpu-pci`,
+    Mirrors the booth QEMU hardware setup (`q35`, `virtio-vga`,
     `virtio-tablet-pci`, `virtio-net-pci`, and OVMF with `unit=1,snapshot=on`
     NVRAM in both passes so booting never relies on persisted NVRAM entries that
     are absent at booth runtime).
@@ -275,13 +275,13 @@ def run_qemu_pass(
             "-drive",
             drive_opts,
             "-device",
-            "virtio-gpu-pci",
+            "virtio-vga",
             "-device",
             "virtio-tablet-pci",
             "-netdev",
             netdev_opts,
             "-device",
-            "virtio-net-pci,netdev=net0",
+            "virtio-net-pci,netdev=net0,romfile=",
             "-device",
             "virtio-serial-pci",
             "-chardev",

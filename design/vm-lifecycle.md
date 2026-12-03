@@ -16,10 +16,12 @@ VMs are launched directly by the Python backend via `qemu-system-x86_64`
   - Configurable via `[vm]` in `distros.toml`: default `4096 MiB` RAM (`ram_mb`),
     `4` vCPUs (`cpus`), and `gl = false`
   - `-nodefaults -monitor none -serial none -audio none`
-  - `-device virtio-gpu-pci` (or `virtio-vga-gl` when `gl = true`) and `-device
-    virtio-tablet-pci` (absolute pointer)
-  - `-netdev user,id=net0 -device virtio-net-pci,netdev=net0` (user-mode slirp
-    networking; zero host bridge/NAT/firewall setup)
+  - `-device virtio-vga` (or `virtio-vga-gl` when `gl = true`; VGA class
+    sets `boot_vga=1` so GDM does not stall 10 s waiting for a primary GPU)
+    and `-device virtio-tablet-pci` (absolute pointer)
+  - `-netdev user,id=net0 -device virtio-net-pci,netdev=net0,romfile=`
+    (user-mode slirp networking; zero host bridge/NAT/firewall setup; empty
+    `romfile` skips UEFI PXE option-ROM probing)
 - **UEFI firmware:** discovered at startup from
   `/usr/share/qemu/firmware/*.json` (first `x86_64` `pc-q35-*` split non-SMM,
   non-Secure-Boot flash descriptor with `nvram-template`; per QEMU's firmware

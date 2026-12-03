@@ -9,6 +9,7 @@ import threading
 import urllib.error
 import urllib.request
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 from booth.config import BoothConfig, load_config
@@ -48,9 +49,16 @@ def test_build_qemu_command_options(
     assert "-smp" in cmd and cmd[cmd.index("-smp") + 1] == "6"
     assert "virtio-vga-gl" in cmd
     assert "gtk,full-screen=on,show-menubar=off,show-tabs=off,gl=on" in cmd
+    assert "virtio-net-pci,netdev=net0,romfile=" in cmd
     assert f"file={flavor.image},format=qcow2,if=virtio,snapshot=on" in cmd
     assert "type=11,value=io.systemd.credential:booth.locale=de_DE.UTF-8" in cmd
     assert "type=11,value=io.systemd.credential:booth.keymap=de" in cmd
+
+    cfg_no_gl = replace(cfg, vm=replace(cfg.vm, gl=False))
+    cmd_no_gl = build_qemu_command(flavor, cfg_no_gl, fw, kvm=True)
+    assert "virtio-vga" in cmd_no_gl
+    assert "gtk,full-screen=on,show-menubar=off,show-tabs=off" in cmd_no_gl
+    assert "virtio-net-pci,netdev=net0,romfile=" in cmd_no_gl
 
     cmd_tcg = build_qemu_command(flavor, cfg, fw, kvm=False)
     assert cmd_tcg[3:7] == ["-accel", "tcg", "-cpu", "max"]

@@ -40,7 +40,7 @@ def build_qemu_command(
         else ["-accel", "tcg", "-cpu", "max"]
     )
     display_opt = "gtk,full-screen=on,show-menubar=off,show-tabs=off"
-    gpu_dev = "virtio-gpu-pci"
+    gpu_dev = "virtio-vga"
     if config.vm.gl:
         display_opt += ",gl=on"
         gpu_dev = "virtio-vga-gl"
@@ -74,7 +74,7 @@ def build_qemu_command(
         "-netdev",
         "user,id=net0",
         "-device",
-        "virtio-net-pci,netdev=net0",
+        "virtio-net-pci,netdev=net0,romfile=",
         "-smbios",
         f"type=11,value=io.systemd.credential:booth.locale={config.guest.locale}",
         "-smbios",
