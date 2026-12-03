@@ -145,7 +145,7 @@ html, body {
   align-items: center;
   gap: 0.6rem;
   padding: 0.65rem 1.1rem;
-  border-radius: 9999px;
+  border-radius: 12px;
   background: var(--light-surface-low);
   border: 1px solid var(--light-outline);
   color: var(--dark-blue);
