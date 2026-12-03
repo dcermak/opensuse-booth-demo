@@ -1,0 +1,264 @@
+[
+  {
+    "identifier": "0:3:Sleep_Button",
+    "name": "Sleep Button",
+    "type": "keyboard",
+    "repeat_delay": 600,
+    "repeat_rate": 25,
+    "xkb_layout_names": [
+      "English (US)"
+    ],
+    "xkb_active_layout_index": 0,
+    "xkb_active_layout_name": "English (US)",
+    "libinput": {
+      "send_events": "enabled"
+    },
+    "vendor": 0,
+    "product": 3
+  },
+  {
+    "identifier": "0:1:Power_Button",
+    "name": "Power Button",
+    "type": "keyboard",
+    "repeat_delay": 600,
+    "repeat_rate": 25,
+    "xkb_layout_names": [
+      "English (US)"
+    ],
+    "xkb_active_layout_index": 0,
+    "xkb_active_layout_name": "English (US)",
+    "libinput": {
+      "send_events": "enabled"
+    },
+    "vendor": 0,
+    "product": 1
+  },
+  {
+    "identifier": "0:1:Power_Button",
+    "name": "Power Button",
+    "type": "keyboard",
+    "repeat_delay": 600,
+    "repeat_rate": 25,
+    "xkb_layout_names": [
+      "English (US)"
+    ],
+    "xkb_active_layout_index": 0,
+    "xkb_active_layout_name": "English (US)",
+    "libinput": {
+      "send_events": "enabled"
+    },
+    "vendor": 0,
+    "product": 1
+  },
+  {
+    "identifier": "0:6:Video_Bus",
+    "name": "Video Bus",
+    "type": "keyboard",
+    "repeat_delay": 600,
+    "repeat_rate": 25,
+    "xkb_layout_names": [
+      "English (US)"
+    ],
+    "xkb_active_layout_index": 0,
+    "xkb_active_layout_name": "English (US)",
+    "libinput": {
+      "send_events": "enabled"
+    },
+    "vendor": 0,
+    "product": 6
+  },
+  {
+    "identifier": "7504:24866:Ultimate_Gadget_Laboratories_UHK_60_v1",
+    "name": "Ultimate Gadget Laboratories UHK 60 v1",
+    "type": "pointer",
+    "scroll_factor": 1.0,
+    "libinput": {
+      "send_events": "enabled",
+      "accel_speed": 0.0,
+      "accel_profile": "adaptive",
+      "natural_scroll": "disabled",
+      "left_handed": "disabled",
+      "middle_emulation": "disabled",
+      "scroll_method": "none",
+      "scroll_button": 274,
+      "scroll_button_lock": "disabled"
+    },
+    "vendor": 7504,
+    "product": 24866
+  },
+  {
+    "identifier": "7504:24866:Ultimate_Gadget_Laboratories_UHK_60_v1",
+    "name": "Ultimate Gadget Laboratories UHK 60 v1",
+    "type": "keyboard",
+    "repeat_delay": 600,
+    "repeat_rate": 25,
+    "xkb_layout_names": [
+      "English (US)"
+    ],
+    "xkb_active_layout_index": 0,
+    "xkb_active_layout_name": "English (US)",
+    "libinput": {
+      "send_events": "enabled"
+    },
+    "vendor": 7504,
+    "product": 24866
+  },
+  {
+    "identifier": "7504:24866:Ultimate_Gadget_Laboratories_UHK_60_v1",
+    "name": "Ultimate Gadget Laboratories UHK 60 v1",
+    "type": "pointer",
+    "scroll_factor": 1.0,
+    "libinput": {
+      "send_events": "enabled",
+      "natural_scroll": "disabled"
+    },
+    "vendor": 7504,
+    "product": 24866
+  },
+  {
+    "identifier": "7504:24866:Ultimate_Gadget_Laboratories_UHK_60_v1",
+    "name": "Ultimate Gadget Laboratories UHK 60 v1",
+    "type": "keyboard",
+    "repeat_delay": 600,
+    "repeat_rate": 25,
+    "xkb_layout_names": [
+      "English (US)"
+    ],
+    "xkb_active_layout_index": 0,
+    "xkb_active_layout_name": "English (US)",
+    "libinput": {
+      "send_events": "enabled",
+      "natural_scroll": "disabled"
+    },
+    "vendor": 7504,
+    "product": 24866
+  },
+  {
+    "identifier": "7504:24866:Ultimate_Gadget_Laboratories_UHK_60_v1",
+    "name": "Ultimate Gadget Laboratories UHK 60 v1",
+    "type": "keyboard",
+    "repeat_delay": 600,
+    "repeat_rate": 25,
+    "xkb_layout_names": [
+      "English (US)"
+    ],
+    "xkb_active_layout_index": 0,
+    "xkb_active_layout_name": "English (US)",
+    "libinput": {
+      "send_events": "enabled"
+    },
+    "vendor": 7504,
+    "product": 24866
+  },
+  {
+    "identifier": "1111:2073:Silicon_Integrated_System_Co._SiS_HID_Touch_Controller",
+    "name": "Silicon Integrated System Co. SiS HID Touch Controller",
+    "type": "touch",
+    "libinput": {
+      "send_events": "enabled",
+      "calibration_matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "vendor": 1111,
+    "product": 2073
+  },
+  {
+    "identifier": "1133:16507:Logitech_MX_Vertical",
+    "name": "Logitech MX Vertical",
+    "type": "pointer",
+    "scroll_factor": 1.0,
+    "libinput": {
+      "send_events": "enabled",
+      "accel_speed": 0.0,
+      "accel_profile": "adaptive",
+      "natural_scroll": "disabled",
+      "left_handed": "disabled",
+      "middle_emulation": "disabled",
+      "scroll_method": "none",
+      "scroll_button": 274,
+      "scroll_button_lock": "disabled"
+    },
+    "vendor": 1133,
+    "product": 16507
+  },
+  {
+    "identifier": "1133:16507:Logitech_MX_Vertical",
+    "name": "Logitech MX Vertical",
+    "type": "keyboard",
+    "repeat_delay": 600,
+    "repeat_rate": 25,
+    "xkb_layout_names": [
+      "English (US)"
+    ],
+    "xkb_active_layout_index": 0,
+    "xkb_active_layout_name": "English (US)",
+    "libinput": {
+      "send_events": "enabled",
+      "accel_speed": 0.0,
+      "accel_profile": "adaptive",
+      "natural_scroll": "disabled",
+      "left_handed": "disabled",
+      "middle_emulation": "disabled",
+      "scroll_method": "none",
+      "scroll_button": 274,
+      "scroll_button_lock": "disabled"
+    },
+    "vendor": 1133,
+    "product": 16507
+  },
+  {
+    "identifier": "1133:16502:Logitech_K540\/K545",
+    "name": "Logitech K540\/K545",
+    "type": "pointer",
+    "scroll_factor": 1.0,
+    "libinput": {
+      "send_events": "enabled",
+      "natural_scroll": "disabled"
+    },
+    "vendor": 1133,
+    "product": 16502
+  },
+  {
+    "identifier": "1133:16502:Logitech_K540\/K545",
+    "name": "Logitech K540\/K545",
+    "type": "keyboard",
+    "repeat_delay": 600,
+    "repeat_rate": 25,
+    "xkb_layout_names": [
+      "English (US)"
+    ],
+    "xkb_active_layout_index": 0,
+    "xkb_active_layout_name": "English (US)",
+    "libinput": {
+      "send_events": "enabled",
+      "natural_scroll": "disabled"
+    },
+    "vendor": 1133,
+    "product": 16502
+  },
+  {
+    "identifier": "1133:16469:Logitech_Wireless_Mouse",
+    "name": "Logitech Wireless Mouse",
+    "type": "pointer",
+    "scroll_factor": 1.0,
+    "libinput": {
+      "send_events": "enabled",
+      "accel_speed": 0.0,
+      "accel_profile": "adaptive",
+      "natural_scroll": "disabled",
+      "left_handed": "disabled",
+      "middle_emulation": "disabled",
+      "scroll_method": "none",
+      "scroll_button": 274,
+      "scroll_button_lock": "disabled"
+    },
+    "vendor": 1133,
+    "product": 16469
+  }
+]

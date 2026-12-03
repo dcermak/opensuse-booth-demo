@@ -1,0 +1,6 @@
+/sys/class/drm/card1-DP-1/edid: empty (0 bytes)
+/sys/class/drm/card1-DP-2/edid: empty (0 bytes)
+/sys/class/drm/card1-DP-3/edid: 0cm x 0cm (bytes=256)
+/sys/class/drm/card1-DP-4/edid: empty (0 bytes)
+/sys/class/drm/card1-HDMI-A-1/edid: empty (0 bytes)
+/sys/class/drm/card1-HDMI-A-2/edid: 63cm x 36cm (bytes=256)

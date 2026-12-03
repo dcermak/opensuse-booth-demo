@@ -1,0 +1,545 @@
+[
+  {
+    "id": 4,
+    "type": "output",
+    "orientation": "none",
+    "percent": 0.5,
+    "urgent": false,
+    "marks": [],
+    "layout": "output",
+    "border": "none",
+    "current_border_width": 0,
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080
+    },
+    "deco_rect": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0
+    },
+    "window_rect": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0
+    },
+    "geometry": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0
+    },
+    "name": "DP-3",
+    "window": null,
+    "nodes": [],
+    "floating_nodes": [],
+    "focus": [
+      7,
+      5
+    ],
+    "fullscreen_mode": 0,
+    "sticky": false,
+    "floating": null,
+    "scratchpad_state": null,
+    "primary": false,
+    "make": "Invalid Vendor Codename - RTK",
+    "model": "0x1920",
+    "serial": "demoset-1",
+    "modes": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "refresh": 60000,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "refresh": 60000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "refresh": 60000,
+        "picture_aspect_ratio": "64:27"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "refresh": 59940,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "refresh": 59940,
+        "picture_aspect_ratio": "64:27"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "refresh": 50000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "refresh": 50000,
+        "picture_aspect_ratio": "64:27"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "refresh": 24000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "refresh": 23976,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1680,
+        "height": 1050,
+        "refresh": 59954,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "refresh": 59887,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1280,
+        "height": 960,
+        "refresh": 60000,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "refresh": 59810,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1280,
+        "height": 720,
+        "refresh": 60000,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1280,
+        "height": 720,
+        "refresh": 60000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1280,
+        "height": 720,
+        "refresh": 59940,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1280,
+        "height": 720,
+        "refresh": 50000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1280,
+        "height": 720,
+        "refresh": 48000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1280,
+        "height": 720,
+        "refresh": 47952,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "refresh": 60004,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 800,
+        "height": 600,
+        "refresh": 60317,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 800,
+        "height": 600,
+        "refresh": 56250,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 640,
+        "height": 480,
+        "refresh": 60000,
+        "picture_aspect_ratio": "4:3"
+      },
+      {
+        "width": 640,
+        "height": 480,
+        "refresh": 59940,
+        "picture_aspect_ratio": "none"
+      }
+    ],
+    "features": {
+      "adaptive_sync": false,
+      "hdr": false
+    },
+    "non_desktop": false,
+    "active": true,
+    "dpms": true,
+    "power": true,
+    "scale": 1.0,
+    "scale_filter": "nearest",
+    "transform": "normal",
+    "adaptive_sync_status": "disabled",
+    "current_workspace": "kiosk",
+    "current_mode": {
+      "width": 1920,
+      "height": 1080,
+      "refresh": 60000,
+      "picture_aspect_ratio": "none"
+    },
+    "max_render_time": 0,
+    "allow_tearing": false,
+    "hdr": false,
+    "focused": false,
+    "subpixel_hinting": "unknown"
+  },
+  {
+    "id": 3,
+    "type": "output",
+    "orientation": "none",
+    "percent": 0.5,
+    "urgent": false,
+    "marks": [],
+    "layout": "output",
+    "border": "none",
+    "current_border_width": 0,
+    "rect": {
+      "x": 1920,
+      "y": 0,
+      "width": 1920,
+      "height": 1080
+    },
+    "deco_rect": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0
+    },
+    "window_rect": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0
+    },
+    "geometry": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0
+    },
+    "name": "HDMI-A-2",
+    "window": null,
+    "nodes": [],
+    "floating_nodes": [],
+    "focus": [
+      10
+    ],
+    "fullscreen_mode": 0,
+    "sticky": false,
+    "floating": null,
+    "scratchpad_state": null,
+    "primary": false,
+    "make": "Samsung Electric Company",
+    "model": "LU28R55",
+    "serial": "H4ZRB01068",
+    "modes": [
+      {
+        "width": 3840,
+        "height": 2160,
+        "refresh": 60000,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 3840,
+        "height": 2160,
+        "refresh": 60000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 3840,
+        "height": 2160,
+        "refresh": 59940,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 3840,
+        "height": 2160,
+        "refresh": 50000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 3840,
+        "height": 2160,
+        "refresh": 30000,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 3840,
+        "height": 2160,
+        "refresh": 30000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 3840,
+        "height": 2160,
+        "refresh": 29970,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 2560,
+        "height": 1440,
+        "refresh": 59951,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "refresh": 60000,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "refresh": 60000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "refresh": 59940,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "refresh": 50000,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "refresh": 50000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1680,
+        "height": 1050,
+        "refresh": 59883,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1600,
+        "height": 900,
+        "refresh": 60000,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1280,
+        "height": 1024,
+        "refresh": 75025,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1280,
+        "height": 1024,
+        "refresh": 60020,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "refresh": 59901,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "refresh": 59910,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1152,
+        "height": 864,
+        "refresh": 75000,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1280,
+        "height": 720,
+        "refresh": 60000,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1280,
+        "height": 720,
+        "refresh": 60000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1280,
+        "height": 720,
+        "refresh": 59940,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1280,
+        "height": 720,
+        "refresh": 50000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "refresh": 75029,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "refresh": 70069,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "refresh": 60004,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 832,
+        "height": 624,
+        "refresh": 74551,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 800,
+        "height": 600,
+        "refresh": 75000,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 800,
+        "height": 600,
+        "refresh": 72188,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 800,
+        "height": 600,
+        "refresh": 60317,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 800,
+        "height": 600,
+        "refresh": 56250,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 720,
+        "height": 576,
+        "refresh": 50000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 720,
+        "height": 480,
+        "refresh": 60000,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 720,
+        "height": 480,
+        "refresh": 59940,
+        "picture_aspect_ratio": "16:9"
+      },
+      {
+        "width": 640,
+        "height": 480,
+        "refresh": 75000,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 640,
+        "height": 480,
+        "refresh": 72809,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 640,
+        "height": 480,
+        "refresh": 66667,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 640,
+        "height": 480,
+        "refresh": 60000,
+        "picture_aspect_ratio": "4:3"
+      },
+      {
+        "width": 640,
+        "height": 480,
+        "refresh": 59940,
+        "picture_aspect_ratio": "none"
+      },
+      {
+        "width": 720,
+        "height": 400,
+        "refresh": 70082,
+        "picture_aspect_ratio": "none"
+      }
+    ],
+    "features": {
+      "adaptive_sync": false,
+      "hdr": false
+    },
+    "non_desktop": false,
+    "active": true,
+    "dpms": true,
+    "power": true,
+    "scale": 1.0,
+    "scale_filter": "nearest",
+    "transform": "normal",
+    "adaptive_sync_status": "disabled",
+    "current_workspace": "vm",
+    "current_mode": {
+      "width": 1920,
+      "height": 1080,
+      "refresh": 60000,
+      "picture_aspect_ratio": "none"
+    },
+    "max_render_time": 0,
+    "allow_tearing": false,
+    "hdr": false,
+    "focused": true,
+    "subpixel_hinting": "unknown"
+  }
+]
