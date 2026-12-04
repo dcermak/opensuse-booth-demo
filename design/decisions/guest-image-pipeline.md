@@ -102,10 +102,11 @@ booth VM images
 
 - **Decision:**
   - Omit `kernel-firmware-all`, `plymouth`, and `plymouth-dracut` (and
-    `splash=silent`) across all 9 flavors, and ship
-    `/etc/dracut.conf.d/99-booth.conf` omitting unused bare-metal,
-    network-root, and storage-stack dracut modules while preserving Btrfs, QEMU
-    virtio, SELinux, and MicroOS transactional/health-checker modules.
+    `splash=silent`) across all 9 flavors (wherever possible, some flavors
+    require certain packages), and ship `/etc/dracut.conf.d/99-booth.conf`
+    omitting unused bare-metal, network-root, and storage-stack dracut modules
+    while preserving Btrfs, QEMU virtio, SELinux, and MicroOS
+    transactional/health-checker modules
   - Pre-run `update-desktop-database` and `suse-update-mime-defaults` at build
     time, and mask `update-desktop-database.service`,
     `appstream-sync-cache.service`, `NetworkManager-wait-online.service`, and

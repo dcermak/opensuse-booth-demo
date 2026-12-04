@@ -315,7 +315,6 @@
         <ignore name="dracut-kiwi-oem-dump"/>
         <ignore name="cloud-init"/>
         <ignore name="wicked"/>
-        <ignore name="kernel-firmware-all"/>
         <ignore name="plymouth"/>
         <ignore name="plymouth-dracut"/>
     </packages>
@@ -330,6 +329,8 @@
         <package name="systemd-presets-branding-MicroOS"/>
         <package name="grub2-branding-openSUSE"/>
         <package name="distribution-logos-openSUSE-MicroOS"/>
+        <!-- only ignore on MicroOS, Kalpa patterns require kernel-firmware-all -->
+        <ignore name="kernel-firmware-all"/>
     </packages>
 
     <packages type="image" patternType="plusRecommended" profiles="KalpaUI">
