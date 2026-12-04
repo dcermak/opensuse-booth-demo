@@ -1,5 +1,9 @@
 # openSUSE Booth Demo Architecture
 
+This document is now partially obsolete, it was the initial starting point for
+the kiosk. The actual architecture is in the design folder. This document is
+only left for historical purposes (for now)
+
 ## Aim
 
 - provide a demo for users that allows them to pick a distribution and try it
