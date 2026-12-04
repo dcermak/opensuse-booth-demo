@@ -59,6 +59,12 @@ theme and works without internet access. It is served by the controller process
 running in the background.
 
 
+## Demo
+
+You can find a short video below:
+![demo](./opensuse-kiosk-demo.webm)
+
+
 ## Contributing
 
 Please open an issue first before going ahead and sending a PR, unless it is a
